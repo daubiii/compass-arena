@@ -417,7 +417,14 @@ function leadCard(lead, author) {
     lines.push(`Название: ${esc(p.name || '—')}`);
     lines.push(`Логотип: ${p.logo ? (p.logoOversized ? 'больше лимита' : 'загружен') : 'нет'}`);
     lines.push(`Капитан: ${esc(p.captainNick || '—')}`);
-    lines.push(`Оплата: ${p.payment && p.payment.proofFileId ? '💳 скрин приложен (ниже)' : '⚠️ скрина нет'}`);
+    // Показываем только след платежа (данные есть в payload); без него строка не нужна
+    if (p.payment) {
+      lines.push(`Оплата: ${p.payment.paid
+        ? `💳 оплачено ${p.payment.amountRub ? p.payment.amountRub + ' ₽' : ''} (ЮKassa)`
+        : p.payment.proofFileId
+          ? '💳 скрин приложен (ниже)'
+          : '⚠️ не оплачено'}`);
+    }
     lines.push('');
     const players = p.players || [];
     if (players.length) {

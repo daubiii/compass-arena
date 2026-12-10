@@ -18,7 +18,18 @@ import {
   disciplineLabel, leadTypeLabel, leadStatusLabel, leadStatusIcon, paymentRequired
 } from '../lib/domain.js';
 import { CONTACTS, SITE_URL, contactsBlock } from '../lib/texts.js';
+import { priceLabel } from '../lib/payments.js';
+import { paymentsActive } from '../lib/domain.js';
 import { screen } from '../lib/ui.js';
+
+/** Оплата обязательна и ещё не прошла? (payload.payment ставит флоу ЮKassa) */
+function needsPayment(env, lead) {
+  return lead.status === 'pending' && lead.type === 'team' &&
+    paymentRequired(env, lead.discipline) &&
+    !(lead.payload && lead.payload.payment && lead.payload.payment.paid);
+}
+
+const isPaid = (lead) => Boolean(lead.payload && lead.payload.payment && lead.payload.payment.paid);
 
 export const commands = ['my', 'status', 'faq'];
 export const callbackPrefixes = ['my', 'faq'];
@@ -61,8 +72,9 @@ export async function showMyLeads(env, ctx) {
   const lines = ['📋 <b>Мои заявки</b>', ''];
   const rows = [];
   for (const lead of leads) {
+    const unpaidMark = needsPayment(env, lead) ? ' · 💳 не оплачено' : '';
     lines.push(`${leadStatusIcon(lead.status)} <b>#${lead.id}</b> · ${esc(leadTitle(lead))}`);
-    lines.push(`     ${esc(disciplineLabel(lead.discipline))} · ${leadStatusLabel(lead.status)} · ${shortDate(lead.created_at)}`);
+    lines.push(`     ${esc(disciplineLabel(lead.discipline))} · ${leadStatusLabel(lead.status)}${unpaidMark} · ${shortDate(lead.created_at)}`);
     rows.push([{ text: `${leadStatusIcon(lead.status)} #${lead.id} · ${truncate(leadTitle(lead), 30)}`, data: `my:view:${lead.id}` }]);
   }
 
@@ -77,13 +89,16 @@ export async function showMyLeads(env, ctx) {
 }
 
 /** Строки с содержимым заявки */
-function leadDetails(lead) {
+function leadDetails(env, lead) {
   const p = lead.payload || {};
   const out = [];
   if (lead.type === 'team') {
     out.push(`Команда: <b>${esc(p.name || '—')}</b>`);
     if (p.captainNick) out.push(`Капитан: ${esc(p.captainNick)}`);
-    out.push(`Оплата: ${p.payment && p.payment.proofFileId ? '📸 скрин отправлен' : '⏳ ждём скриншот перевода'}`);
+    // Строку оплаты показываем только там, где она вообще есть (включённая оплата или след платежа)
+    if (p.payment || paymentRequired(env, lead.discipline)) {
+      out.push(`Оплата: ${isPaid(lead) ? '✅ оплачено' : '⏳ не оплачено'}`);
+    }
     const players = Array.isArray(p.players) ? p.players : [];
     players.forEach((pl, i) => out.push(`  ${i + 1}. ${esc(pl.nick)} — ${esc(pl.roleLabel || pl.role || '')}`));
   } else if (lead.type === 'free_agent') {
@@ -99,8 +114,12 @@ function leadDetails(lead) {
   return out;
 }
 
-function nextStepText(lead) {
+function nextStepText(env, lead) {
   if (lead.status === 'pending') {
+    if (needsPayment(env, lead)) {
+      return 'Организаторы увидят заявку сразу после оплаты взноса — кнопка ниже.\n' +
+        'Передумал? Заявку можно отозвать и подать заново.';
+    }
     return 'Организаторы проверяют заявки вручную. Решение придёт в этот чат.\nПередумал или ошибся — заявку можно отозвать и подать заново.';
   }
   if (lead.status === 'approved') {
@@ -121,15 +140,14 @@ async function showLead(env, ctx, lead) {
     `${leadStatusIcon(lead.status)} <b>Заявка #${lead.id}</b> — ${leadStatusLabel(lead.status)}`,
     `${esc(leadTypeLabel(lead.type))} · ${esc(disciplineLabel(lead.discipline))} · ${shortDate(lead.created_at)}`,
     '',
-    ...leadDetails(lead),
+    ...leadDetails(env, lead),
     '',
-    nextStepText(lead)
+    nextStepText(env, lead)
   ];
 
   const rows = [];
-  if (lead.status === 'pending' && lead.type === 'team' && paymentRequired(env, lead.discipline)) {
-    const sent = lead.payload && lead.payload.payment && lead.payload.payment.proofFileId;
-    rows.push([{ text: sent ? '💳 Отправить другой скрин' : '💳 Оплатить и прислать скрин', data: `reg:pay:${lead.id}` }]);
+  if (needsPayment(env, lead)) {
+    rows.push([{ text: `💳 Оплатить ${priceLabel(env)}`, data: `reg:pay:${lead.id}` }]);
   }
   if (lead.status === 'pending') rows.push([{ text: '🗑 Отозвать заявку', data: `my:wd:${lead.id}` }]);
   if (lead.status === 'rejected' || lead.status === 'withdrawn') {
@@ -157,11 +175,17 @@ async function ownLead(env, query, ctx, rawId) {
 const FAQ = {
   how: {
     title: 'Как подать заявку',
-    text: () => [
+    text: (env) => [
       '1. Нажми /start и выбери дисциплину.',
       '2. Выбери, как участвуешь: командой, свободным агентом или игроком.',
       '3. Ответь на вопросы бота — на каждом шаге есть «Назад» и /cancel.',
-      '4. Проверь данные и подтверди. Заявка уйдёт на ручную модерацию.',
+      '4. Проверь данные и подтверди.',
+      ...(paymentsActive(env)
+        ? ['5. Оплати взнос прямо в боте — счёт придёт в чат.',
+           '6. После оплаты заявка уйдёт на ручную модерацию.',
+           '',
+           'Оплатить можно и позже: /my → твоя заявка. Без оплаты заявка не попадёт к организаторам.']
+        : ['5. Заявка уйдёт на ручную модерацию.']),
       '',
       'Следить за статусом: /my'
     ].join('\n')
@@ -172,7 +196,7 @@ const FAQ = {
       'Для заявки команды понадобятся:',
       '• название (2–30 символов);',
       '• логотип — картинкой, не больше ' + logoKb() + ' КБ;',
-      '• состав: пять игроков в Dota 2 и CS2, три в Brawl Stars; ники, а в Dota 2 ещё и позиция;',
+      '• состав: пять игроков в Dota 2 и CS:GO, три в Brawl Stars; ники, а в Dota 2 ещё и позиция;',
       '• ник капитана (если у тебя нет @username, бот спросит).',
       '',
       'Перед отправкой бот покажет итоговую карточку — в ней можно всё поправить.'
@@ -238,7 +262,7 @@ async function showFaqTopic(env, ctx, key) {
   LOGO_KB = Number(env.LOGO_MAX_KB) || 200;
   const topic = FAQ[key];
   if (!topic) return showFaqMenu(env, ctx);
-  return screen(env, ctx, `❓ <b>${esc(topic.title)}</b>\n\n${topic.text()}`,
+  return screen(env, ctx, `❓ <b>${esc(topic.title)}</b>\n\n${topic.text(env)}`,
     kb([[{ text: '⬅️ Все вопросы', data: 'faq:menu' }, { text: '🏠 В меню', data: 'act:menu' }]]));
 }
 

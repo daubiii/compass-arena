@@ -1,0 +1,20 @@
+{
+  "name": "compass-arena-bot",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "compass-arena-bot",
+      "database_id": "84c681ea-ea0c-4a6f-8fb9-91b73cb2d481"
+    }
+  ],
+  "vars": {
+    "BOT_USERNAME": "CompassArenaReg_bot",
+    "ENVIRONMENT": "production",
+    "PAY_AMOUNT_RUB": "2500",
+    // Оплата выключена: пустой список дисциплин. Включить — перечислить дисциплины ("csgo") или удалить строку
+    "PAID_DISCIPLINES": ""
+  }
+}

@@ -8,6 +8,10 @@
    Ошибки короткие, по шаблону «Поле: правило.».
    ============================================================ */
 
+/** Цена участия — из lib/payments.js (PAY_AMOUNT_RUB) */
+import { priceLabel } from './payments.js';
+import { paymentsActive } from './domain.js';
+
 /** Сайт турнира — показываем в справке и финальных сообщениях */
 export const SITE_URL = 'https://compassarena.ru';
 
@@ -40,7 +44,7 @@ export const stepTitle = (step, total) => `<b>Шаг ${step} из ${total}</b>`;
 export const problem = (text) => `⚠️ ${text}`;
 
 /** Первое сообщение пользователю (/start): что это за бот и как участвовать */
-export const welcomeText = (openLabels = []) => [
+export const welcomeText = (env, openLabels = []) => [
   '🏆 <b>Compass Arena — Регистрация открыта!</b> -',
   'Специально созданный бот для регистрации команд.',
   '',
@@ -49,7 +53,9 @@ export const welcomeText = (openLabels = []) => [
   'Нажми /help, чтобы открыть меню бота.',
   'Выбери свою дисциплину.',
   'Зарегистрируй состав команды.',
-  'Оплати участие и пришли скриншот перевода.',
+  ...(paymentsActive(env)
+    ? [`💳 Оплати взнос за участие — ${priceLabel(env)} с команды, прямо в боте (ЮKassa: карта, СБП).`]
+    : []),
   '',
   '📞 <b>Связь для сотрудничества и вопросов:</b>',
   CONTACTS_LINES,
@@ -66,34 +72,41 @@ export const registrationClosedText = () => [
 ].join('\n');
 
 
-/* ---------- Оплата участия ---------- */
-/** Сумма и реквизиты берутся из переменных воркера PAY_AMOUNT / PAY_REQUISITES (см. wrangler.toml) */
-export function paymentBlock(env) {
-  const amount = String((env && env.PAY_AMOUNT) || '').trim();
-  const requisites = String((env && env.PAY_REQUISITES) || '').trim();
-  const lines = [];
-  if (amount) lines.push(`Сумма взноса: <b>${amount.replace(/[<>&]/g, '')}</b>`);
-  if (requisites) {
-    lines.push('Реквизиты для перевода:');
-    lines.push(`<code>${requisites.replace(/[<>&]/g, '')}</code>`);
-  } else {
-    lines.push(`Реквизиты для оплаты пришлют организаторы: ${CONTACTS}`);
-  }
-  return lines.join('\n');
+/* ---------- Оплата участия (ЮKassa через нативные платежи Telegram) ---------- */
+/** Ссылка на согласие/политику обработки персональных данных (по умолчанию — сайт) */
+function personalDataUrl(env) {
+  return String((env && env.PERSONAL_DATA_URL) || SITE_URL).trim();
 }
 
-/** Сообщение сразу после отправки заявки: оплата + просьба прислать скрин */
-export const paymentText = (env, { leadId, label, teamName }) => [
-  `✅ Заявка <code>#${leadId}</code> отправлена на модерацию.`,
+/** Строка согласия на экране оплаты: обработка ПДн для чека по 54-ФЗ */
+export const personalDataLine = (env) =>
+  `Нажимая «Оплатить», ты соглашаешься с <a href="${personalDataUrl(env)}">условиями и обработкой персональных данных</a> (электронный чек по 54-ФЗ).`;
+
+/** Экран оплаты сразу после подтверждения состава: услуга с ценой + кнопка «Оплатить» */
+export const paymentOfferText = (env, { leadId, label, teamName }) => [
+  `✅ Заявка <code>#${leadId}</code> принята — остался последний шаг.`,
   `${label}${teamName ? ` · «${teamName}»` : ''}`,
   '',
-  '💳 <b>Остался последний шаг — оплата участия</b>',
-  'Пожалуйста, оплатите вход на турнир:',
+  `💳 <b>Оплата участия — ${priceLabel(env)}</b>`,
+  'Услуга: участие команды в турнире.',
+  'Нажми кнопку ниже — откроется счёт Telegram.',
+  'Оплатить можно картой любого банка, через СБП или ЮMoney.',
   '',
-  paymentBlock(env),
+  '📸 Скрин перевода больше не нужен: после оплаты заявка сама уйдёт на модерацию, чек придёт на почту.',
+  'Оплатить позже: /my → твоя заявка. ⚠️ Без оплаты заявка не попадёт к организаторам.',
   '',
-  '📸 После перевода <b>пришли сюда скриншот</b> (именно как фото). Организатор сверит оплату и заявку, и команда попадёт в сетку.',
-  'Скрин можно отправить и позже — через /my → твоя заявка.',
+  personalDataLine(env),
+  '',
+  contactLine()
+].join('\n');
+
+/** Сообщение после успешного платежа */
+export const paymentDoneText = (env, { leadId, label, teamName, amount }) => [
+  `✅ <b>Оплата получена — ${amount} ₽</b>`,
+  `Заявка <code>#${leadId}</code> · ${label}${teamName ? ` · «${teamName}»` : ''}`,
+  '',
+  'Чек придёт на почту, указанную при оплате.',
+  'Заявка ушла на модерацию. Решение придёт в этот чат, статус — в /my.',
   '',
   contactLine()
 ].join('\n');

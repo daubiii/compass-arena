@@ -67,6 +67,17 @@ export function createFakeD1(seed = {}) {
   };
 
   /* ---------- обработчики запросов ---------- */
+  /* Неоплаченные заявки нового флоу оплаты (payload.payment.paid = 0) не видны
+     на модерации — тот же фильтр, что в SQL db.js (UNPAID_GUARD_SQL). */
+  const UNPAID_GUARD = /\$\.payment\.paid'\) IS NULL OR json_extract/;
+  const isUnpaid = (row) => {
+    try {
+      const payload = typeof row.payload === 'string' ? JSON.parse(row.payload) : (row.payload || {});
+      return Boolean(payload.payment && !payload.payment.paid);
+    } catch { return false; }
+  };
+  const visibleToModeration = (row, query) => !UNPAID_GUARD.test(String(query)) || !isUnpaid(row);
+
   const handlers = [
     // users
     {
@@ -143,18 +154,22 @@ export function createFakeD1(seed = {}) {
         return last ? { created_at: last.created_at } : null;
       }
     },
-    // leads: следующая заявка на модерации (сначала «после id», затем с начала)
+    // leads: следующая заявка на модерации (сначала «после id», затем с начала; без неоплаченных)
     {
       test: /^SELECT \* FROM leads WHERE status = 'pending' AND id > \?/,
-      first: (p) => {
-        const list = db.leads.filter((row) => row.status === 'pending' && row.id > p[0]).sort((a, b) => a.id - b.id);
+      first: (p, q) => {
+        const list = db.leads
+          .filter((row) => row.status === 'pending' && row.id > p[0] && visibleToModeration(row, q))
+          .sort((a, b) => a.id - b.id);
         return list.length ? parseRow(list[0]) : null;
       }
     },
     {
-      test: /^SELECT \* FROM leads WHERE status = 'pending' ORDER BY id ASC LIMIT 1/,
-      first: () => {
-        const list = db.leads.filter((row) => row.status === 'pending').sort((a, b) => a.id - b.id);
+      test: /^SELECT \* FROM leads WHERE status = 'pending' .* ORDER BY id ASC LIMIT 1$/,
+      first: (_p, q) => {
+        const list = db.leads
+          .filter((row) => row.status === 'pending' && visibleToModeration(row, q))
+          .sort((a, b) => a.id - b.id);
         return list.length ? parseRow(list[0]) : null;
       }
     },
@@ -164,16 +179,19 @@ export function createFakeD1(seed = {}) {
       all: (p, q) => {
         const filters = readFilters(p, q);
         const counts = new Map();
-        for (const row of filterRows(filters)) counts.set(row.status, (counts.get(row.status) || 0) + 1);
+        for (const row of filterRows(filters)) {
+          if (!visibleToModeration(row, q)) continue;
+          counts.set(row.status, (counts.get(row.status) || 0) + 1);
+        }
         return rows(Array.from(counts, ([status, n]) => ({ status, n })));
       }
     },
     // leads: разбивка pending
     {
       test: /^SELECT discipline, type, COUNT\(\*\) AS n FROM leads WHERE status = 'pending'/,
-      all: () => {
+      all: (_p, q) => {
         const counts = new Map();
-        for (const row of db.leads.filter((r) => r.status === 'pending')) {
+        for (const row of db.leads.filter((r) => r.status === 'pending' && visibleToModeration(r, q))) {
           const key = row.discipline + '|' + row.type;
           counts.set(key, (counts.get(key) || 0) + 1);
         }

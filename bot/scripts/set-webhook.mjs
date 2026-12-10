@@ -89,7 +89,8 @@ if (action === 'set') {
   const result = await call('setWebhook', {
     url: `${base}/webhook`,
     secret_token: secret || undefined,
-    allowed_updates: ['message', 'callback_query'],
+    // pre_checkout_query обязателен для нативных платежей (ЮKassa)
+    allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
     drop_pending_updates: true
   });
   console.log('✅ Webhook установлен:', `${base}/webhook`);

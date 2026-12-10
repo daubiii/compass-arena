@@ -7,9 +7,8 @@
 
 import { sendMessage, answerCallbackQuery, inlineKeyboard } from '../lib/telegram.js';
 import { resetState, isRegistrationOpen, getState } from '../lib/db.js';
-import { DISCIPLINES, DISCIPLINE_KEYS, isDisciplineOpen, strike } from '../lib/domain.js';
+import { DISCIPLINES, DISCIPLINE_KEYS, isDisciplineOpen, strike, paymentsActive } from '../lib/domain.js';
 import { contactsBlock, registrationClosedText, welcomeText } from '../lib/texts.js';
-
 export const commands = ['start', 'help', 'cancel'];
 export const callbackPrefixes = ['act']; // обрабатываем только act:menu, остальное — registration.js
 
@@ -42,7 +41,7 @@ export async function showMainMenu(env, chatId, userId, intro = '') {
   rows.push([{ text: '📋 Мои заявки', data: 'my:list' }, { text: '❓ FAQ', data: 'faq:menu' }]);
 
   // Полный текст приветствия живёт в texts.js — здесь только подстановка
-  const text = [intro, welcomeText(openKeys.map((key) => DISCIPLINES[key].label))].filter(Boolean).join('\n\n');
+  const text = [intro, welcomeText(env, openKeys.map((key) => DISCIPLINES[key].label))].filter(Boolean).join('\n\n');
   await sendMessage(env, chatId, text, { keyboard: inlineKeyboard(rows) });
 }
 
@@ -117,18 +116,23 @@ export async function handlePhoto() {
    ============================================================ */
 
 async function sendHelp(env, chatId, admin) {
+  const paid = paymentsActive(env);
   const lines = [
     'ℹ️ <b>Как проходит регистрация</b>',
     '',
-    '1. Выбери дисциплину: Dota 2, CS2, Clash Royale или Brawl Stars.',
+    '1. Выбери дисциплину: Dota 2, CS:GO, Clash Royale или Brawl Stars.',
     '2. Выбери тип заявки:',
-    '   • Команда — название, логотип и состав (Dota 2 и CS2 — 5 игроков, Brawl Stars — 3). Роли выбираются только в Dota 2',
+    '   • Команда — название, логотип и состав (Dota 2 и CS:GO — 5 игроков, Brawl Stars — 3). Роли выбираются только в Dota 2',
     '   • Свободный агент — ник, ранг, описание (в Dota 2 ещё роль)',
     '   • Заявка игрока — ник и команда (в Dota 2 ещё роль)',
     '   • Clash Royale — без команд: только игровой ник, логотип не нужен',
-    '3. Заявка уходит на ручную модерацию.',
-    '4. После решения придёт уведомление, а статус всегда виден в /my.',
-    '5. Пока заявка на модерации, её можно отозвать и подать заново.',
+    '3. Проверь данные и подтверди.',
+    ...(paid
+      ? ['4. Оплати взнос прямо в боте — счёт Telegram, оплата картой или СБП через ЮKassa.',
+         '5. После оплаты заявка уходит на ручную модерацию.']
+      : ['4. Заявка уходит на ручную модерацию.']),
+    `${paid ? 6 : 5}. После решения придёт уведомление, а статус всегда виден в /my.`,
+    `${paid ? 7 : 6}. Пока заявка на модерации, её можно отозвать и подать заново.`,
     '',
     '<b>Команды</b>',
     '/start — меню и выбор дисциплины',

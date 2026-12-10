@@ -22,3 +22,10 @@ WEBHOOK_SECRET=<WEBHOOK_SECRET>
 # LEAD_RATE_LIMIT_SEC=300
 # Лимит размера логотипа в КБ (по умолчанию 200)
 # LOGO_MAX_KB=200
+
+# --- Оплата (ЮKassa через нативные платежи Telegram) ---
+# Токен платёжного провайдера: @BotFather → /mybots → Payments → «Connect ЮKassa: платежи».
+# Без него регистрация работает, но кнопка «Оплатить» показывает «оплата подключается».
+# PAYMENT_PROVIDER_TOKEN=<PROVIDER_TOKEN>
+# Цена взноса в рублях (по умолчанию 2500)
+# PAY_AMOUNT_RUB=2500

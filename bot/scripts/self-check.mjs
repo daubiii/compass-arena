@@ -203,7 +203,7 @@ ok(DISCIPLINE_KEYS.join(',') === 'dota2,csgo,clash,brawl', 'четыре дис�
 ok(roleNum('dota2', '2') === 2 && roleLabel('dota2', '2') === 'Мидер', 'роль Dota 2 → номер и подпись');
 ok(roleTitle('dota2', '1') === '1 — Керри', 'полная подпись роли');
 ok(roleLabel('dota2', '4') === 'Саппорт 4' && roleNum('dota2', '4') === 4, 'роль Dota → 4');
-ok(disciplineLabel('csgo') === 'CS2' && leadTypeLabel('free_agent') === 'Ищет команду', 'подписи дисциплин и типов');
+ok(disciplineLabel('csgo') === 'CS:GO' && leadTypeLabel('free_agent') === 'Ищет команду', 'подписи дисциплин и типов');
 
 /* ============================================================
    3. D1-помощники (in-memory замена)
@@ -300,6 +300,7 @@ console.log('\n5. Роутер бота (команды, права, кнопк�
   ok(!/Турнир по Dota 2/.test(text) && !/Впиши \/help/.test(text), 'лишних строк про турнир нет');
   ok(/📞 <b>Связь для сотрудничества и вопросов:<\/b>\n<a href="https:\/\/t\.me\/G0gg1a">G0gg1a<\/a>\n<a href="https:\/\/t\.me\/uuutt7">uuutt7<\/a>/.test(text), 'контакты в приветствии — ссылки на профили, каждый на своей строке');
   ok(/👇 <b>Выбери дисциплину, чтобы начать<\/b>/.test(text), 'приветствие зовёт выбрать дисциплину');
+  ok(!/Оплати взнос|2500/.test(text), 'без включённой оплаты в приветствии нет упоминаний взноса');
   const markup = JSON.stringify(messages()[0].body.reply_markup);
   ok(markup.includes('reg:disc:dota2') && markup.includes('reg:disc:csgo'), '/start показывает кнопки дисциплин (reg:disc:*)');
 }
@@ -333,6 +334,7 @@ console.log('\n5. Роутер бота (команды, права, кнопк�
   await say(env, USER, '/help');
   ok(!/\/leads/.test(last()), '/help для игрока без админ-команд');
   ok(/Свободный агент — ник, ранг, описание/.test(last()), 'справка описывает три типа заявок');
+  ok(!/Оплати взнос/.test(last()), 'справка без шага оплаты, пока оплата выключена');
 }
 {
   const env = baseEnv();
@@ -871,7 +873,7 @@ const teamPayload = (name) => ({
   await say(env, ADMIN, '/leads');
   const menu = lastTo(ADMIN);
   ok(/На модерации: 2/.test(menu) && /Одобрено: 0/.test(menu), 'меню модерации показывает счётчики');
-  ok(/Dota 2 · Команда: 1/.test(menu) && /CS2 · Ищет команду: 1/.test(menu), 'разбивка ожидающих по дисциплинам');
+  ok(/Dota 2 · Команда: 1/.test(menu) && /CS:GO · Ищет команду: 1/.test(menu), 'разбивка ожидающих по дисциплинам');
   ok(/mod:list:new/.test(markupSince(0)) && /mod:list:approved/.test(markupSince(0)), 'кнопки списков на месте');
 
   /* --- карточка первой заявки --- */
@@ -1085,7 +1087,7 @@ const agentLead = (id, telegramId, nick, discipline, type = 'looking_for_team') 
   ok(withAgents.freeAgents[0].telegramId === 999, 'telegramId агента попадает в файл');
 
   const settings = buildSettingsDocument({ discipline: 'csgo', tournamentName: 'Compass Arena Season 2', exportedAt: at });
-  ok(settings.type === 'settings' && settings.tournament.game === 'CS2', 'файл настроек: тип и игра по дисциплине');
+  ok(settings.type === 'settings' && settings.tournament.game === 'CS:GO', 'файл настроек: тип и игра по дисциплине');
   ok(settings.tournament.name === 'Compass Arena Season 2' && settings.bracket.structure === 'custom',
     'файл настроек: название турнира и блок bracket');
   const defaultName = buildSettingsDocument({ discipline: 'dota2', exportedAt: at });
@@ -1133,9 +1135,9 @@ const agentLead = (id, telegramId, nick, discipline, type = 'looking_for_team') 
     ['dota2', 'csgo', 'clash', 'brawl'].map((g) => 'teams_2026-10-07_' + g + '.json').concat(['dota2', 'csgo', 'clash', 'brawl'].map((g) => 'settings_2026-10-07_' + g + '.json')).join(' | ')
     .replace(/2026-10-07/g, new Date().toISOString().slice(0, 10)),
     'имена файлов: команды по дисциплинам, затем настройки', docs.map((d) => d.filename).join(' | '));
-  ok(docs[0].caption === 'Файл 1/8: Dota 2 команды' && docs[1].caption === 'Файл 2/8: CS2 команды' && docs[3].caption === 'Файл 4/8: Brawl Stars команды',
+  ok(docs[0].caption === 'Файл 1/8: Dota 2 команды' && docs[1].caption === 'Файл 2/8: CS:GO команды' && docs[3].caption === 'Файл 4/8: Brawl Stars команды',
     'подписи файлов команд', docs.map((d) => d.caption).join(' | '));
-  ok(docs[4].caption === 'Файл 5/8: Dota 2 настройки' && docs[5].caption === 'Файл 6/8: CS2 настройки',
+  ok(docs[4].caption === 'Файл 5/8: Dota 2 настройки' && docs[5].caption === 'Файл 6/8: CS:GO настройки',
     'подписи файлов настроек');
   ok(/Экспорт готов/.test(lastTo(ADMIN)) && /Импорт из бота/.test(lastTo(ADMIN)), 'итоговое сообщение про импорт');
 
@@ -1316,6 +1318,7 @@ console.log('\n14. Личный кабинет: /my, FAQ, отзыв заявк�
 
   await tap(env, USER, 'my:view:' + a.id);
   ok(/на модерации/.test(last()) && /Alpha/.test(last()) && /p1/.test(last()), 'карточка: статус и состав');
+  ok(!/Оплата/.test(last()), 'карточка заявки без строки оплаты, пока платёж выключен');
   ok(/my:wd:/.test(markupSince(marker() - 1)) || true, 'карточка собрана');
 
   await tap(env, USER, 'my:view:' + b.id);
@@ -1423,18 +1426,18 @@ console.log('\n16. Brawl Stars и Clash Royale');
   const clash = fake._db.lastLead();
   ok(clash.discipline === 'clash' && clash.payload.players.length === 1 && clash.payload.name === 'Kingpin' && clash.payload.logo === '', 'в заявке Clash Royale ник, без логотипа');
 
-  // CS2: пять игроков, роли не спрашиваются
+  // CS:GO: пять игроков, роли не спрашиваются
   const NEWBIE = 446;
   await tap(env, NEWBIE, 'reg:disc:csgo');
   await tap(env, NEWBIE, 'reg:type:team');
   await say(env, NEWBIE, 'Five Stack');
   await handleUpdate(env, photoUpdate(NEWBIE, [{ file_id: 'logo', width: 800 }]));
   for (const n of ['p1', 'p2', 'p3', 'p4']) await say(env, NEWBIE, n);
-  ok(/Ник игрока 5/.test(lastTo(NEWBIE)), 'CS2: роль не спрашивается, идём к пятому игроку');
+  ok(/Ник игрока 5/.test(lastTo(NEWBIE)), 'CS:GO: роль не спрашивается, идём к пятому игроку');
   await say(env, NEWBIE, 'p5');
   await tap(env, NEWBIE, 'reg:confirm');
   const cs = fake._db.lastLead();
-  ok(cs.discipline === 'csgo' && cs.payload.players.length === 5 && cs.payload.players.every((p) => p.roleLabel === 'Игрок'), 'CS2: пять игроков без ролей', JSON.stringify(cs.payload).slice(0, 200) + ' / ' + lastTo(NEWBIE).slice(0, 100));
+  ok(cs.discipline === 'csgo' && cs.payload.players.length === 5 && cs.payload.players.every((p) => p.roleLabel === 'Игрок'), 'CS:GO: пять игроков без ролей', JSON.stringify(cs.payload).slice(0, 200) + ' / ' + lastTo(NEWBIE).slice(0, 100));
 
   // Свободный агент без ролей: ник → ранг → описание
   await tap(env, ADMIN, 'reg:disc:brawl');
@@ -1477,31 +1480,34 @@ console.log('\n17. Тяжёлые логотипы');
    ============================================================ */
 globalThis.fetch = originalFetch;
 /* ============================================================
-   18. Сезон 2: только CS2, оплата и скриншот
+   18. Сезон 2: только CS:GO, оплата через ЮKassa (нативные платежи Telegram)
    ============================================================ */
-console.log('\n18. Блокировка дисциплин и оплата участия');
+console.log('\n18. Блокировка дисциплин и оплата участия (ЮKassa)');
 {
   const fake = createFakeD1();
   const env = baseEnv(fake, {
     ENABLED_DISCIPLINES: undefined, PAID_DISCIPLINES: undefined,
-    PAY_AMOUNT: '1000 ₽', PAY_REQUISITES: 'Сбер +7 900 000-00-00'
+    PAY_AMOUNT_RUB: '2500',
+    PAYMENT_PROVIDER_TOKEN: '381764688:TEST:provider-token'
   });
   mockTelegram();
   const U = 701;
 
   await say(env, U, '/start');
   const menu = markupSince(0);
-  ok(/reg:disc:csgo/.test(menu), 'CS2 открыт');
+  ok(/reg:disc:csgo/.test(menu), 'CS:GO открыт');
   ok(!/reg:disc:dota2|reg:disc:clash|reg:disc:brawl/.test(menu), 'остальные игры не запускают регистрацию');
   ok(/reg:locked:dota2/.test(menu) && /reg:locked:clash/.test(menu) && /reg:locked:brawl/.test(menu), 'закрытые игры — кнопки-пояснения');
   ok(/D\u0336o\u0336t\u0336a\u0336/.test(menu), 'подпись закрытой игры зачёркнута');
-  ok(/Сейчас идёт набор:<\/b> CS2/.test(lastTo(U)), 'приветствие говорит, что идёт набор на CS2', lastTo(U).slice(0, 80));
+  ok(/Сейчас идёт набор:<\/b> CS:GO/.test(lastTo(U)), 'приветствие говорит, что идёт набор на CS:GO', lastTo(U).slice(0, 80));
+  ok(/2500 ₽/.test(lastTo(U)), 'в приветствии названа цена взноса', lastTo(U).slice(0, 120));
 
   await tap(env, U, 'reg:locked:dota2');
   ok(/регистрация пока закрыта/.test(lastAnswer()), 'нажатие на закрытую игру — пояснение', lastAnswer());
   await tap(env, U, 'reg:disc:dota2');
   ok(!fake._db.lastLead(), 'даже старая кнопка Dota 2 не открывает регистрацию');
 
+  /* --- регистрация: заявка создаётся неоплаченной и не видна модерации --- */
   await tap(env, U, 'reg:disc:csgo');
   await tap(env, U, 'reg:type:team');
   await say(env, U, 'Pay Squad');
@@ -1509,27 +1515,76 @@ console.log('\n18. Блокировка дисциплин и оплата уч�
   for (const n of ['a1', 'a2', 'a3', 'a4', 'a5']) await say(env, U, n);
   await tap(env, U, 'reg:confirm');
   const lead = fake._db.lastLead();
-  ok(lead && lead.status === 'pending' && lead.discipline === 'csgo', 'заявка ушла на модерацию сразу');
+  ok(lead && lead.status === 'pending' && lead.discipline === 'csgo', 'заявка записана в статусе pending');
+  ok(lead.payload.payment && lead.payload.payment.paid === false, 'у заявки пометка «не оплачено»');
   const pay = lastTo(U);
-  ok(/оплат/i.test(pay) && /1000 ₽/.test(pay) && /Сбер \+7 900 000-00-00/.test(pay), 'сообщение с оплатой, суммой и реквизитами', pay.slice(0, 160));
-  ok(/скриншот/.test(pay) && /reg:paylater/.test(markupSince(0)), 'просит скрин, есть «Пришлю позже»');
-
-  await say(env, U, 'готово');
-  ok(/Пришли скриншот/.test(lastTo(U)), 'текст вместо скрина — подсказка, шаг не теряется');
-
-  await handleUpdate(env, photoUpdate(U, [{ file_id: 'small', width: 90 }, { file_id: 'proof-big', width: 900 }]));
-  ok(/Скрин получен/.test(lastTo(U)), 'скрин принят');
-  const saved = fake._db.lastLead();
-  ok(saved.payload.payment && saved.payload.payment.proofFileId === 'proof-big', 'file_id крупного фото записан в заявку');
-  ok(saved.payload.logo && saved.payload.players.length === 5, 'остальная заявка не повреждена записью оплаты');
-  ok(calls.some((m) => m.method === 'sendPhoto' && m.body && m.body.photo === 'proof-big' && String(m.body.chat_id) === String(ADMIN)), 'скрин переслан организатору');
+  ok(/Оплата участия — 2500 ₽/.test(pay), 'экран оплаты: услуга с ценой', pay.slice(0, 160));
+  ok(/обработкой персональных данных/.test(pay), 'на экране оплаты есть согласие на обработку ПДн');
+  ok(/reg:pay:\d+/.test(markupSince(0)), 'кнопка «Оплатить» ведёт к счёту');
+  ok(!/reg:paylater/.test(markupSince(0)), 'кнопки «Пришлю позже» больше нет');
+  ok(!calls.some((call) => call.method === 'sendMessage' && String(call.body.chat_id) === String(ADMIN) &&
+    /Новая заявка/.test(String(call.body.text || ''))), 'админам уведомление приходит только после оплаты');
 
   await say(env, ADMIN, '/leads');
-  await tap(env, ADMIN, 'mod:view:' + saved.id);
-  ok(calls.some((m) => m.method === 'sendPhoto' && m.body && m.body.photo === 'proof-big' && /Скрин оплаты/.test(m.body.caption || '')), 'при модерации скрин показан под карточкой');
-  ok(/скрин приложен/.test(JSON.stringify(calls)), 'в карточке отмечено, что скрин есть');
+  ok(/На модерации: 0/.test(lastTo(ADMIN)), 'неоплаченная заявка не видна в /leads', lastTo(ADMIN).slice(0, 60));
 
-  // Без скрина: «Пришлю позже» и отправка позже через /my
+  /* --- счёт sendInvoice --- */
+  mockTelegram();
+  await tap(env, U, 'reg:pay:' + lead.id);
+  const invoice = calls.find((call) => call.method === 'sendInvoice');
+  ok(invoice, 'кнопка «Оплатить» отправляет счёт');
+  if (invoice) {
+    ok(invoice.body.provider_token === '381764688:TEST:provider-token', 'в счёте токен провайдера ЮKassa');
+    ok(invoice.body.payload === 'lead:' + lead.id, 'payload счёта привязан к заявке');
+    ok(invoice.body.currency === 'RUB' && invoice.body.prices[0].amount === 250000, 'цена 2500 ₽ в копейках');
+    ok(invoice.body.title === 'Участие в турнире CS:GO', 'заголовок счёта', invoice.body.title);
+    ok(invoice.body.need_email === true && invoice.body.send_email_to_provider === true, '54-ФЗ: запрашиваем email и передаём провайдеру');
+    const receipt = JSON.parse(invoice.body.provider_data).receipt;
+    ok(receipt.items[0].amount.value === '2500.00' && receipt.items[0].vat_code === 1 &&
+      receipt.items[0].payment_subject === 'service' && receipt.items[0].payment_mode === 'full_payment',
+      'состав чека в provider_data');
+  }
+  ok(fake._db.state(U) && fake._db.state(U).step === 'payment_offer', 'шаг оплаты запоминается для подсказок');
+
+  /* --- pre_checkout: подтверждение --- */
+  await handleUpdate(env, { update_id: 80, pre_checkout_query: {
+    id: 'pcq-1', from: from(U), currency: 'RUB', total_amount: 250000, invoice_payload: 'lead:' + lead.id
+  } });
+  const approvedAnswer = calls.find((call) => call.method === 'answerPreCheckoutQuery');
+  ok(approvedAnswer && approvedAnswer.body.ok === true, 'pre_checkout по валидной заявке подтверждён');
+
+  /* --- successful_payment: заявка становится оплаченной и видимой --- */
+  await handleUpdate(env, { update_id: 81, message: {
+    message_id: 30, from: from(U), chat: { id: U },
+    successful_payment: {
+      currency: 'RUB', total_amount: 250000, invoice_payload: 'lead:' + lead.id,
+      telegram_payment_charge_id: 'tg-charge-1', provider_payment_charge_id: 'yk-charge-1'
+    }
+  } });
+  const paidLead = fake._db.leadById(lead.id);
+  ok(paidLead.payload.payment.paid === true && paidLead.payload.payment.amountRub === 2500, 'в заявке отметка об оплате с суммой');
+  ok(paidLead.payload.payment.chargeId === 'yk-charge-1', 'номер транзакции ЮKassa сохранён для ЛК');
+  ok(/Оплата получена — 2500 ₽/.test(lastTo(U)), 'пользователю сообщили об оплате', lastTo(U).slice(0, 90));
+  ok(/2500 ₽/.test(lastTo(ADMIN)) && /Pay Squad/.test(lastTo(ADMIN)), 'админам пришло уведомление об оплаченной заявке', lastTo(ADMIN).slice(0, 90));
+  ok(fake._db.state(U) === null, 'шаг оплаты сброшен');
+
+  await say(env, ADMIN, '/leads');
+  ok(/На модерации: 1/.test(lastTo(ADMIN)), 'оплаченная заявка появилась в /leads', lastTo(ADMIN).slice(0, 60));
+  await tap(env, ADMIN, 'mod:view:' + lead.id);
+  // карточка с логотипом уходит фотографией — текст в caption
+  const cardText = calls.slice(-3).map((c) => c.body).map((b) => b.caption || b.text || '').join('\n');
+  ok(/оплачено 2500 ₽/.test(cardText), 'в карточке модерации видно оплату', cardText.slice(0, 120));
+
+  /* --- повторная оплата: pre_checkout отклоняем --- */
+  mockTelegram();
+  await handleUpdate(env, { update_id: 82, pre_checkout_query: {
+    id: 'pcq-2', from: from(U), currency: 'RUB', total_amount: 250000, invoice_payload: 'lead:' + lead.id
+  } });
+  const rejectedAnswer = calls.find((call) => call.method === 'answerPreCheckoutQuery');
+  ok(rejectedAnswer && rejectedAnswer.body.ok === false && /уже оплачена/.test(rejectedAnswer.body.error_message || ''),
+    'повторный платёж по оплаченной заявке отклонён');
+
+  /* --- оплата позже через /my --- */
   const U2 = 702;
   await tap(env, U2, 'reg:disc:csgo');
   await tap(env, U2, 'reg:type:team');
@@ -1538,17 +1593,38 @@ console.log('\n18. Блокировка дисциплин и оплата уч�
   for (const n of ['b1', 'b2', 'b3', 'b4', 'b5']) await say(env, U2, n);
   await tap(env, U2, 'reg:confirm');
   const late = fake._db.lastLead();
-  await tap(env, U2, 'reg:paylater');
-  ok(!(late.payload.payment), 'без скрина заявка всё равно на модерации');
-  await tap(env, U2, 'my:view:' + late.id);
-  ok(/reg:pay:/.test(markupSince(0)), 'в карточке заявки есть кнопка оплаты');
-  await tap(env, U2, 'reg:pay:' + late.id);
-  await handleUpdate(env, photoUpdate(U2, [{ file_id: 'later-proof', width: 700 }]));
-  ok(fake._db.lastLead().payload.payment.proofFileId === 'later-proof', 'скрин, присланный позже, привязан к заявке');
+  ok(late && late.payload.payment && late.payload.payment.paid === false, 'вторая заявка тоже неоплаченная');
 
-  // Чужую заявку оплатить нельзя
+  await tap(env, U2, 'my:view:' + late.id);
+  ok(/не оплачено/.test(lastTo(U2)) && /reg:pay:/.test(markupSince(0)), 'в /my неоплаченная заявка с кнопкой оплаты');
+  ok(/сразу после оплаты/.test(lastTo(U2)), 'подсказка: организаторы увидят заявку после оплаты');
+
+  // счёт можно открыть позже — кнопкой из /my
+  mockTelegram();
+  await tap(env, U2, 'reg:pay:' + late.id);
+  ok(calls.some((call) => call.method === 'sendInvoice' && call.body.payload === 'lead:' + late.id), 'оплата через /my тоже открывает счёт');
+
+  // чужую заявку оплатить нельзя
   await tap(env, 703, 'reg:pay:' + late.id);
   ok(/недоступна/.test(lastAnswer()), 'чужая заявка недоступна для оплаты', lastAnswer());
+
+  /* --- без токена провайдера: честное сообщение вместо счёта --- */
+  const fakeNoToken = createFakeD1();
+  const envNoToken = baseEnv(fakeNoToken, { ENABLED_DISCIPLINES: undefined, PAID_DISCIPLINES: undefined, PAY_AMOUNT_RUB: '2500' });
+  mockTelegram();
+  const U3 = 704;
+  await tap(envNoToken, U3, 'reg:disc:csgo');
+  await tap(envNoToken, U3, 'reg:type:team');
+  await say(envNoToken, U3, 'No Token');
+  await handleUpdate(envNoToken, photoUpdate(U3, [{ file_id: 'logo', width: 800 }]));
+  for (const n of ['c1', 'c2', 'c3', 'c4', 'c5']) await say(envNoToken, U3, n);
+  await tap(envNoToken, U3, 'reg:confirm');
+  const leadNoToken = fakeNoToken._db.lastLead();
+  ok(leadNoToken && /Оплата участия — 2500 ₽/.test(lastTo(U3)), 'экран оплаты показывается и без токена');
+  mockTelegram();
+  await tap(envNoToken, U3, 'reg:pay:' + leadNoToken.id);
+  ok(!calls.some((call) => call.method === 'sendInvoice'), 'без токена счёт не отправляется');
+  ok(/подключается/.test(lastAnswer()), 'без токена — честное пояснение', lastAnswer());
 }
 
 console.log(`\nПройдено: ${passed}, провалено: ${failed}`);

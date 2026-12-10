@@ -115,6 +115,14 @@ export async function resetState(env, telegramId) {
    Заявки
    ============================================================ */
 
+/* Неоплаченные заявки нового флоу оплаты помечены payload.payment.paid = 0
+   (ставится при создании заявки в дисциплинах с оплатой). Такие заявки не
+   показываем на модерации: они «живут» у автора с кнопкой оплаты в /my и
+   появляются в /leads только после успешного платежа. Пометки нет у старых
+   заявок (до интеграции ЮKassa) и у дисциплин без оплаты — их не трогаем. */
+const UNPAID_GUARD_SQL =
+  " AND (json_extract(payload, '$.payment.paid') IS NULL OR json_extract(payload, '$.payment.paid') != 0)";
+
 /**
  * Создать заявку.
  * @param {object} env
@@ -249,9 +257,10 @@ export async function countLeads(env, filters = {}) {
   const params = [];
   if (filters.discipline) { where.push('discipline = ?'); params.push(filters.discipline); }
   if (filters.type) { where.push('type = ?'); params.push(filters.type); }
+  where.push("json_extract(payload, '$.payment.paid') IS NULL OR json_extract(payload, '$.payment.paid') != 0");
 
   const sql =
-    `SELECT status, COUNT(*) AS n FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''} GROUP BY status`;
+    `SELECT status, COUNT(*) AS n FROM leads WHERE (${where.join(') AND (')}) GROUP BY status`;
   const result = await env.DB.prepare(sql).bind(...params).all();
 
   const counts = { pending: 0, approved: 0, rejected: 0, withdrawn: 0 };
@@ -262,7 +271,7 @@ export async function countLeads(env, filters = {}) {
 /** Разбивка ожидающих модерации по типу и дисциплине (для шапки /leads) */
 export async function pendingBreakdown(env) {
   const result = await env.DB.prepare(
-    `SELECT discipline, type, COUNT(*) AS n FROM leads WHERE status = 'pending'
+    `SELECT discipline, type, COUNT(*) AS n FROM leads WHERE status = 'pending'${UNPAID_GUARD_SQL}
      GROUP BY discipline, type ORDER BY discipline, type`
   ).all();
   return result.results || [];
@@ -297,14 +306,14 @@ export async function findPendingTeamByName(env, telegramId, name) {
  */
 export async function nextPendingLead(env, afterId = 0) {
   const next = await env.DB.prepare(
-    `SELECT * FROM leads WHERE status = 'pending' AND id > ? ORDER BY id ASC LIMIT 1`
+    `SELECT * FROM leads WHERE status = 'pending' AND id > ?${UNPAID_GUARD_SQL} ORDER BY id ASC LIMIT 1`
   )
     .bind(afterId)
     .first();
   if (next) return withPayload(next);
 
   const first = await env.DB.prepare(
-    `SELECT * FROM leads WHERE status = 'pending' ORDER BY id ASC LIMIT 1`
+    `SELECT * FROM leads WHERE status = 'pending'${UNPAID_GUARD_SQL} ORDER BY id ASC LIMIT 1`
   ).first();
   return first ? withPayload(first) : null;
 }

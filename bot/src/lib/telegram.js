@@ -8,6 +8,7 @@
      sendMessage / sendLongMessage / editMessageText /
      editMessageReplyMarkup / deleteMessage / answerCallbackQuery /
      sendChatAction / sendPhoto / sendDocument /
+     sendInvoice / answerPreCheckoutQuery /
      getFile / downloadFile / getPhotoDataUrl / inlineKeyboard
    ============================================================ */
 
@@ -285,6 +286,32 @@ export async function sendDocument(env, chatId, file, opts = {}) {
   return apiForm(env, 'sendDocument', form);
 }
 
+/**
+ * Счёт на оплату (нативные платежи Telegram, провайдер — ЮKassa).
+ * @param {object} env
+ * @param {number|string} chatId
+ * @param {object} invoice — объект из lib/payments.js (buildInvoice)
+ */
+export async function sendInvoice(env, chatId, invoice) {
+  return api(env, 'sendInvoice', {
+    chat_id: chatId,
+    provider_token: env.PAYMENT_PROVIDER_TOKEN,
+    ...invoice
+  });
+}
+
+/**
+ * Ответ на предпроверку заказа (обязателен в течение 10 секунд).
+ * ok=false — платёж не начнётся, Telegram покажет errorMessage.
+ */
+export async function answerPreCheckoutQuery(env, preCheckoutQueryId, ok, errorMessage) {
+  return api(env, 'answerPreCheckoutQuery', {
+    pre_checkout_query_id: preCheckoutQueryId,
+    ok: Boolean(ok),
+    ...(ok ? {} : { error_message: String(errorMessage || 'Не удалось оформить платёж, попробуй позже') })
+  });
+}
+
 /* ============================================================
    Файлы
    ============================================================ */
@@ -440,7 +467,8 @@ export async function setWebhook(env, url, secretToken) {
   return api(env, 'setWebhook', {
     url,
     secret_token: secretToken,
-    allowed_updates: ['message', 'callback_query'],
+    // pre_checkout_query обязателен для нативных платежей (ЮKassa)
+    allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
     drop_pending_updates: true
   });
 }

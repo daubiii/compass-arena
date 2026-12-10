@@ -24,6 +24,7 @@ import * as registrationHandler from './handlers/registration.js';
 import * as moderationHandler from './handlers/moderation.js';
 import * as exportHandler from './handlers/export.js';
 import * as myHandler from './handlers/my.js';
+import { onPreCheckoutQuery, onSuccessfulPayment } from './handlers/payments.js';
 
 /** Порядок важен: /start и /cancel перехватываются первыми */
 const HANDLERS = [startHandler, registrationHandler, moderationHandler, exportHandler, myHandler];
@@ -32,7 +33,7 @@ const HANDLERS = [startHandler, registrationHandler, moderationHandler, exportHa
  * Версия сборки. Видна в ответе GET / — по ней сразу понятно,
  * доехал ли до Cloudflare последний деплой (меняется вручную при выкладке).
  */
-export const BUILD_VERSION = '1.3.0';
+export const BUILD_VERSION = '1.5.0';
 
 export default {
   async fetch(request, env, ctx) {
@@ -100,6 +101,8 @@ export default {
  */
 export async function handleUpdate(env, update) {
   try {
+    // Платежи ЮKassa: предпроверка заказа — отвечаем сразу (лимит Telegram — 10 секунд)
+    if (update.pre_checkout_query) return await onPreCheckoutQuery(env, update.pre_checkout_query);
     if (update.message) return await onMessage(env, update.message);
     if (update.callback_query) return await onCallbackQuery(env, update.callback_query);
     // edited_message, channel_post и прочее игнорируем осознанно
@@ -114,6 +117,9 @@ export async function handleUpdate(env, update) {
 async function onMessage(env, message) {
   const from = message.from || {};
   await touchUser(env, from);
+
+  // Успешный платёж (ЮKassa через нативные платежи Telegram)
+  if (message.successful_payment) return await onSuccessfulPayment(env, message);
 
   const chatId = message.chat.id;
   const text = typeof message.text === 'string' ? message.text.trim() : '';
