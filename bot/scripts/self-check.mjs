@@ -203,7 +203,7 @@ ok(DISCIPLINE_KEYS.join(',') === 'dota2,csgo,clash,brawl', 'четыре дис�
 ok(roleNum('dota2', '2') === 2 && roleLabel('dota2', '2') === 'Мидер', 'роль Dota 2 → номер и подпись');
 ok(roleTitle('dota2', '1') === '1 — Керри', 'полная подпись роли');
 ok(roleLabel('dota2', '4') === 'Саппорт 4' && roleNum('dota2', '4') === 4, 'роль Dota → 4');
-ok(disciplineLabel('csgo') === 'CS:GO' && leadTypeLabel('free_agent') === 'Ищет команду', 'подписи дисциплин и типов');
+ok(disciplineLabel('csgo') === 'CS2' && leadTypeLabel('free_agent') === 'Ищет команду', 'подписи дисциплин и типов');
 
 /* ============================================================
    3. D1-помощники (in-memory замена)
@@ -333,7 +333,7 @@ console.log('\n5. Роутер бота (команды, права, кнопк�
   mockTelegram();
   await say(env, USER, '/help');
   ok(!/\/leads/.test(last()), '/help для игрока без админ-команд');
-  ok(/Свободный агент — ник, ранг, описание/.test(last()), 'справка описывает три типа заявок');
+  ok(/Свободный агент — ник, Elo, описание/.test(last()), 'справка описывает три типа заявок');
   ok(!/Оплати взнос/.test(last()), 'справка без шага оплаты, пока оплата выключена');
 }
 {
@@ -873,7 +873,7 @@ const teamPayload = (name) => ({
   await say(env, ADMIN, '/leads');
   const menu = lastTo(ADMIN);
   ok(/На модерации: 2/.test(menu) && /Одобрено: 0/.test(menu), 'меню модерации показывает счётчики');
-  ok(/Dota 2 · Команда: 1/.test(menu) && /CS:GO · Ищет команду: 1/.test(menu), 'разбивка ожидающих по дисциплинам');
+  ok(/Dota 2 · Команда: 1/.test(menu) && /CS2 · Ищет команду: 1/.test(menu), 'разбивка ожидающих по дисциплинам');
   ok(/mod:list:new/.test(markupSince(0)) && /mod:list:approved/.test(markupSince(0)), 'кнопки списков на месте');
 
   /* --- карточка первой заявки --- */
@@ -1087,7 +1087,7 @@ const agentLead = (id, telegramId, nick, discipline, type = 'looking_for_team') 
   ok(withAgents.freeAgents[0].telegramId === 999, 'telegramId агента попадает в файл');
 
   const settings = buildSettingsDocument({ discipline: 'csgo', tournamentName: 'Compass Arena Season 2', exportedAt: at });
-  ok(settings.type === 'settings' && settings.tournament.game === 'CS:GO', 'файл настроек: тип и игра по дисциплине');
+  ok(settings.type === 'settings' && settings.tournament.game === 'CS2', 'файл настроек: тип и игра по дисциплине');
   ok(settings.tournament.name === 'Compass Arena Season 2' && settings.bracket.structure === 'custom',
     'файл настроек: название турнира и блок bracket');
   const defaultName = buildSettingsDocument({ discipline: 'dota2', exportedAt: at });
@@ -1135,9 +1135,9 @@ const agentLead = (id, telegramId, nick, discipline, type = 'looking_for_team') 
     ['dota2', 'csgo', 'clash', 'brawl'].map((g) => 'teams_2026-10-07_' + g + '.json').concat(['dota2', 'csgo', 'clash', 'brawl'].map((g) => 'settings_2026-10-07_' + g + '.json')).join(' | ')
     .replace(/2026-10-07/g, new Date().toISOString().slice(0, 10)),
     'имена файлов: команды по дисциплинам, затем настройки', docs.map((d) => d.filename).join(' | '));
-  ok(docs[0].caption === 'Файл 1/8: Dota 2 команды' && docs[1].caption === 'Файл 2/8: CS:GO команды' && docs[3].caption === 'Файл 4/8: Brawl Stars команды',
+  ok(docs[0].caption === 'Файл 1/8: Dota 2 команды' && docs[1].caption === 'Файл 2/8: CS2 команды' && docs[3].caption === 'Файл 4/8: Brawl Stars команды',
     'подписи файлов команд', docs.map((d) => d.caption).join(' | '));
-  ok(docs[4].caption === 'Файл 5/8: Dota 2 настройки' && docs[5].caption === 'Файл 6/8: CS:GO настройки',
+  ok(docs[4].caption === 'Файл 5/8: Dota 2 настройки' && docs[5].caption === 'Файл 6/8: CS2 настройки',
     'подписи файлов настроек');
   ok(/Экспорт готов/.test(lastTo(ADMIN)) && /Импорт из бота/.test(lastTo(ADMIN)), 'итоговое сообщение про импорт');
 
@@ -1204,7 +1204,7 @@ console.log('\n12. Безопасность callback_data');
   const tooLong = allCallbackData.filter((data) => encoder.encode(data).length > 64);
   ok(tooLong.length === 0, 'все callback_data ≤ 64 байт', tooLong.slice(0, 3));
   ok(allCallbackData.length > 30, 'callback_data действительно собирались', allCallbackData.length);
-  const unknown = allCallbackData.filter((data) => !/^(reg|mod|exp|act|my|faq):/.test(data));
+  const unknown = allCallbackData.filter((data) => !/^(reg|mod|exp|act|my|faq|pool|sq):/.test(data));
   ok(unknown.length === 0, 'у всех callback_data известный префикс', unknown.slice(0, 3));
 
   // Каждая кнопка должна иметь текст и действие: ловит ошибки вложенности клавиатур
@@ -1426,18 +1426,18 @@ console.log('\n16. Brawl Stars и Clash Royale');
   const clash = fake._db.lastLead();
   ok(clash.discipline === 'clash' && clash.payload.players.length === 1 && clash.payload.name === 'Kingpin' && clash.payload.logo === '', 'в заявке Clash Royale ник, без логотипа');
 
-  // CS:GO: пять игроков, роли не спрашиваются
+  // CS2: пять игроков, роли не спрашиваются
   const NEWBIE = 446;
   await tap(env, NEWBIE, 'reg:disc:csgo');
   await tap(env, NEWBIE, 'reg:type:team');
   await say(env, NEWBIE, 'Five Stack');
   await handleUpdate(env, photoUpdate(NEWBIE, [{ file_id: 'logo', width: 800 }]));
   for (const n of ['p1', 'p2', 'p3', 'p4']) await say(env, NEWBIE, n);
-  ok(/Ник игрока 5/.test(lastTo(NEWBIE)), 'CS:GO: роль не спрашивается, идём к пятому игроку');
+  ok(/Ник игрока 5/.test(lastTo(NEWBIE)), 'CS2: роль не спрашивается, идём к пятому игроку');
   await say(env, NEWBIE, 'p5');
   await tap(env, NEWBIE, 'reg:confirm');
   const cs = fake._db.lastLead();
-  ok(cs.discipline === 'csgo' && cs.payload.players.length === 5 && cs.payload.players.every((p) => p.roleLabel === 'Игрок'), 'CS:GO: пять игроков без ролей', JSON.stringify(cs.payload).slice(0, 200) + ' / ' + lastTo(NEWBIE).slice(0, 100));
+  ok(cs.discipline === 'csgo' && cs.payload.players.length === 5 && cs.payload.players.every((p) => p.roleLabel === 'Игрок'), 'CS2: пять игроков без ролей', JSON.stringify(cs.payload).slice(0, 200) + ' / ' + lastTo(NEWBIE).slice(0, 100));
 
   // Свободный агент без ролей: ник → ранг → описание
   await tap(env, ADMIN, 'reg:disc:brawl');
@@ -1480,7 +1480,7 @@ console.log('\n17. Тяжёлые логотипы');
    ============================================================ */
 globalThis.fetch = originalFetch;
 /* ============================================================
-   18. Сезон 2: только CS:GO, оплата через ЮKassa (нативные платежи Telegram)
+   18. Сезон 2: только CS2, оплата через ЮKassa (нативные платежи Telegram)
    ============================================================ */
 console.log('\n18. Блокировка дисциплин и оплата участия (ЮKassa)');
 {
@@ -1495,11 +1495,11 @@ console.log('\n18. Блокировка дисциплин и оплата уч�
 
   await say(env, U, '/start');
   const menu = markupSince(0);
-  ok(/reg:disc:csgo/.test(menu), 'CS:GO открыт');
+  ok(/reg:disc:csgo/.test(menu), 'CS2 открыт');
   ok(!/reg:disc:dota2|reg:disc:clash|reg:disc:brawl/.test(menu), 'остальные игры не запускают регистрацию');
   ok(/reg:locked:dota2/.test(menu) && /reg:locked:clash/.test(menu) && /reg:locked:brawl/.test(menu), 'закрытые игры — кнопки-пояснения');
   ok(/D\u0336o\u0336t\u0336a\u0336/.test(menu), 'подпись закрытой игры зачёркнута');
-  ok(/Сейчас идёт набор:<\/b> CS:GO/.test(lastTo(U)), 'приветствие говорит, что идёт набор на CS:GO', lastTo(U).slice(0, 80));
+  ok(/Сейчас идёт набор:<\/b> CS2/.test(lastTo(U)), 'приветствие говорит, что идёт набор на CS2', lastTo(U).slice(0, 80));
   ok(/2500 ₽/.test(lastTo(U)), 'в приветствии названа цена взноса', lastTo(U).slice(0, 120));
 
   await tap(env, U, 'reg:locked:dota2');
@@ -1537,7 +1537,7 @@ console.log('\n18. Блокировка дисциплин и оплата уч�
     ok(invoice.body.provider_token === '381764688:TEST:provider-token', 'в счёте токен провайдера ЮKassa');
     ok(invoice.body.payload === 'lead:' + lead.id, 'payload счёта привязан к заявке');
     ok(invoice.body.currency === 'RUB' && invoice.body.prices[0].amount === 250000, 'цена 2500 ₽ в копейках');
-    ok(invoice.body.title === 'Участие в турнире CS:GO', 'заголовок счёта', invoice.body.title);
+    ok(invoice.body.title === 'Участие в турнире CS2', 'заголовок счёта', invoice.body.title);
     ok(invoice.body.need_email === true && invoice.body.send_email_to_provider === true, '54-ФЗ: запрашиваем email и передаём провайдеру');
     const receipt = JSON.parse(invoice.body.provider_data).receipt;
     ok(receipt.items[0].amount.value === '2500.00' && receipt.items[0].vat_code === 1 &&
@@ -1625,6 +1625,183 @@ console.log('\n18. Блокировка дисциплин и оплата уч�
   await tap(envNoToken, U3, 'reg:pay:' + leadNoToken.id);
   ok(!calls.some((call) => call.method === 'sendInvoice'), 'без токена счёт не отправляется');
   ok(/подключается/.test(lastAnswer()), 'без токена — честное пояснение', lastAnswer());
+}
+
+/* ============================================================
+   19. Пул свободных агентов и сборка команд
+   ============================================================ */
+console.log('\n19. Пул игроков: Elo, авто-подбор, ручная сборка, объявление');
+{
+  const { parseElo, planTeams, statsOf, spreadOf } = await import('../src/lib/squads.js');
+  ok(parseElo('1850') === 1850 && parseElo('Faceit 1 850 elo') === 1850 && parseElo('1.850') === 1850, 'parseElo понимает разные записи');
+  ok(parseElo('abc') === null && parseElo('50') === null && parseElo('99999') === null, 'parseElo отбрасывает мусор и выход за границы');
+
+  const fake = createFakeD1();
+  const env = baseEnv(fake, { ENABLED_DISCIPLINES: 'csgo' });
+  mockTelegram();
+  const P = 801;
+
+  /* --- игрок подаёт заявку: ник → Elo → описание --- */
+  await tap(env, P, 'reg:disc:csgo');
+  ok(/Команду тебе соберут организаторы/.test(lastTo(P)), 'экран типов объясняет, что команду соберут организаторы');
+  await tap(env, P, 'reg:type:looking');
+  await say(env, P, 'Alpha');
+  ok(/Elo/.test(lastTo(P)) && !/reg:skip:rank/.test(markupSince(0).slice(-400)), 'после ника спрашивается Elo, пропустить нельзя');
+  const beforeBad = marker();
+  await say(env, P, 'много');
+  ok(/число от 100 до 30000/.test(textsSince(beforeBad)), 'Elo не число — понятная ошибка', textsSince(beforeBad));
+  await say(env, P, '/skip');
+  ok(/Elo обязателен/.test(lastTo(P)), '/skip на шаге Elo не работает');
+  await say(env, P, '2 100');
+  await say(env, P, 'играю по вечерам');
+  const agent = fake._db.lastLead();
+  ok(agent.type === 'free_agent' && agent.payload.elo === 2100 && agent.payload.rank === 'Elo 2100', 'Elo сохранён числом', agent.payload);
+  ok(/Как это работает/.test(lastTo(P)) && /состав и контакты/.test(lastTo(P)), 'игроку объяснена механика после подачи');
+  ok(/Elo 2100/.test(textsSince(0)), 'организатору пришло уведомление с Elo');
+
+  /* --- модерация: одобрение объясняет, что дальше --- */
+  await tap(env, ADMIN, 'mod:approve:' + agent.id);
+  ok(/ты в списке игроков/.test(lastTo(P)), 'при одобрении игрок получает объяснение про пул', lastTo(P));
+
+  /* --- ещё 11 игроков: разные Elo, один без Elo в анкете, но с Elo в описании --- */
+  const elos = [2400, 2300, 2000, 1900, 1800, 1700, 1600, 1500, 1400, 1300, 1200];
+  elos.forEach((elo, i) => {
+    const row = fake._db.addLead({
+      telegramId: 900 + i, type: 'free_agent', discipline: 'csgo', status: 'approved',
+      payload: { type: 'looking_for_team', nick: 'P' + (i + 1), role: 1, roleLabel: 'Игрок', rank: '', note: i === 0 ? 'Faceit 2400' : '', elo: i === 0 ? undefined : elo }
+    });
+    fake._db.users.set(900 + i, { telegram_id: 900 + i, username: 'p' + (i + 1) });
+  });
+  fake._db.users.set(P, { telegram_id: P, username: 'alpha' });
+
+  /* --- чистый подбор --- */
+  const { loadAll } = await import('../src/lib/squads.js');
+  const all = await loadAll(env, 'csgo');
+  ok(all.pool.length === 12 && all.pool[0].elo === 2400 && all.pool[11].elo === 1200, 'пул отсортирован по Elo; Elo из описания подхвачен', all.pool.map((e) => e.elo));
+  const plan0 = planTeams(all.pool, 5, 0);
+  const plan1 = planTeams(all.pool, 5, 1);
+  ok(plan0.teams.length === 2 && plan0.teams.every((t) => t.length === 5) && plan0.reserve.length === 2, 'из 12 игроков — 2 команды по 5 и 2 в запасе');
+  ok(spreadOf(plan0.teams) < 300 && spreadOf(plan1.teams) < 300, 'авто-подбор даёт близкие по силе команды', [spreadOf(plan0.teams), spreadOf(plan1.teams)]);
+  const ids = new Set(plan0.teams.flat().map((e) => e.lead.id));
+  ok(ids.size === 10, 'ни один игрок не попал в две команды');
+
+  /* --- права --- */
+  mockTelegram();
+  await say(env, USER, '/pool');
+  ok(/только организаторам/.test(last()), '/pool недоступен игроку');
+  await tap(env, USER, 'pool:m:csgo');
+  ok(/Недостаточно прав/.test(lastAnswer()), 'кнопки пула недоступны игроку');
+
+  /* --- экран пула --- */
+  await say(env, ADMIN, '/pool');
+  ok(/Пул игроков/.test(last()) && /В пуле: <b>12<\/b>/.test(last()) && /Alpha/.test(last()), 'экран пула: 12 игроков', last());
+  ok(/Можно собрать: <b>2 команды<\/b>/.test(last()), 'пул считает, сколько команд можно собрать');
+
+  /* --- /elo --- */
+  const alphaId = agent.id;
+  await say(env, ADMIN, '/elo ' + alphaId + ' 1000');
+  ok(/Elo теперь <b>1000<\/b>/.test(last()), '/elo правит значение', last());
+  await say(env, ADMIN, '/elo ' + alphaId + ' сброс');
+  ok(/Elo теперь <b>2100<\/b>/.test(last()), '/elo сброс возвращает значение из анкеты', last());
+  await say(env, ADMIN, '/elo 99999 100');
+  ok(/не найден/.test(last()), '/elo с чужим номером — понятная ошибка');
+
+  /* --- авто-подбор: предпросмотр и создание --- */
+  await tap(env, ADMIN, 'pool:auto:csgo:0');
+  ok(/Авто-подбор/.test(last()) && /Команда 1/.test(last()) && /Команда 2/.test(last()) && /В запасе/.test(last()), 'предпросмотр авто-подбора');
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:ok:csgo:0:11');
+  ok(/Пул изменился/.test(lastAnswer()), 'устаревший предпросмотр не создаёт команды');
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:ok:csgo:0:12');
+  const doc = JSON.parse(fake._db.settings.get('squads:csgo'));
+  ok(doc.squads.length === 2 && doc.squads.every((sq) => sq.status === 'draft' && sq.members.length === 5), 'создано две команды-черновика');
+  ok(!calls.some((c) => c.method === 'sendMessage' && String(c.body.chat_id) === String(P)), 'черновики игрокам не рассылаются');
+
+  /* --- объявление --- */
+  const first = doc.squads[0];
+  const memberLead = fake._db.leadById(first.members[0]);
+  mockTelegram();
+  await tap(env, ADMIN, 'sq:an:csgo:' + first.id);
+  const toMembers = calls.filter((c) => c.method === 'sendMessage' && first.members.map((id) => fake._db.leadById(id).telegram_id).includes(Number(c.body.chat_id)));
+  ok(toMembers.length === 5, 'состав получили все 5 игроков', toMembers.length);
+  ok(toMembers.every((c) => /Твоя команда готова/.test(c.body.text) && /Состав/.test(c.body.text) && /капитан/.test(c.body.text)), 'в сообщении состав и капитан');
+  ok(toMembers.some((c) => /@p\d|@alpha/.test(c.body.text)), 'в составе есть @username тиммейтов');
+  ok(JSON.parse(fake._db.settings.get('squads:csgo')).squads[0].status === 'announced', 'команда помечена объявленной');
+
+  /* --- игрок видит команду в /my --- */
+  mockTelegram();
+  await tap(env, memberLead.telegram_id, 'my:view:' + memberLead.id);
+  ok(/Ты в команде/.test(lastTo(memberLead.telegram_id)), '/my показывает команду игрока', lastTo(memberLead.telegram_id));
+
+  /* --- текст для канала и экспорт --- */
+  mockTelegram();
+  await tap(env, ADMIN, 'sq:tx:csgo');
+  ok(/Составы команд/.test(textsSince(0)) && !/Elo|@p\d/.test(textsSince(0).split('☝️')[0]), 'текст для канала без Elo и @username');
+  const { buildTeamsDocument } = await import('../src/handlers/export.js');
+  mockTelegram();
+  await say(env, ADMIN, '/export');
+  await tap(env, ADMIN, 'exp:disc:csgo');
+  await tap(env, ADMIN, 'exp:go:csgo:teams');
+  const sent = calls.filter((c) => c.method === 'sendDocument');
+  ok(sent.length === 1, 'экспорт отправил файл', sent.length);
+  const { collectForTest } = await import('../src/handlers/export.js');
+  ok(typeof buildTeamsDocument === 'function' && typeof collectForTest === 'function', 'сборщик экспорта доступен');
+  const exported = await collectForTest(env, 'csgo');
+  const squadTeam = exported.teams.find((t) => t.payload.name === doc.squads[0].name);
+  ok(squadTeam && squadTeam.payload.players.length === 5 && squadTeam.payload.players.every((p) => p.roleLabel === 'Игрок'), 'объявленная команда попала в экспорт как обычная', exported.teams.length);
+  ok(!exported.teams.some((t) => t.payload.name === doc.squads[1].name), 'черновик в экспорт не попадает');
+  ok(exported.agents.length === 2, 'в агентах остались только игроки вне команд', exported.agents.length);
+  const built = buildTeamsDocument({ discipline: 'csgo', teams: exported.teams, freeAgents: exported.agents });
+  ok(built.teams.length === 1 && built.freeAgents.length === 2, 'документ экспорта: 1 команда, 2 свободных агента', [built.teams.length, built.freeAgents.length]);
+
+  /* добавляем ещё 5 игроков для ручной сборки */
+  [1100, 1150, 1250, 1350, 1450].forEach((elo, i) => {
+    fake._db.addLead({ telegramId: 970 + i, type: 'free_agent', discipline: 'csgo', status: 'approved',
+      payload: { type: 'looking_for_team', nick: 'Q' + (i + 1), role: 1, roleLabel: 'Игрок', rank: 'Elo ' + elo, elo } });
+  });
+
+  /* --- ручная сборка из оставшихся: нужны ровно 5 --- */
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:pick:csgo');
+  const rest = (await loadAll(env, 'csgo')).pool;
+  ok(rest.length === 7, 'в пуле осталось 7', rest.length);
+  for (const entry of rest.slice(0, 5)) await tap(env, ADMIN, 'pool:t:csgo:' + entry.lead.id);
+  await tap(env, ADMIN, 'pool:t:csgo:' + rest[5].lead.id);
+  ok(/Уже выбрано 5/.test(lastAnswer()), 'шестого выбрать нельзя', lastAnswer());
+  await tap(env, ADMIN, 'pool:mk:csgo');
+  ok(/Название команды/.test(last()), 'после выбора — запрос названия');
+  await say(env, ADMIN, '<bad>');
+  ok(/Название не подошло/.test(last()), 'плохое название отклоняется');
+  await say(env, ADMIN, 'Night Wolves');
+  const doc2 = JSON.parse(fake._db.settings.get('squads:csgo'));
+  ok(doc2.squads.length === 3 && doc2.squads[2].name === 'Night Wolves' && doc2.squads[2].status === 'draft', 'ручная команда создана с названием');
+  ok(new Set(doc2.squads.flatMap((sq) => sq.members)).size === 15, 'игроки не дублируются между командами');
+
+  /* --- переименование и расформирование --- */
+  await tap(env, ADMIN, 'sq:rn:csgo:' + doc2.squads[2].id);
+  await say(env, ADMIN, 'Wolves');
+  ok(JSON.parse(fake._db.settings.get('squads:csgo')).squads[2].name === 'Wolves', 'переименование работает');
+  mockTelegram();
+  await tap(env, ADMIN, 'sq:dy:csgo:' + first.id);
+  const dissolved = calls.filter((c) => c.method === 'sendMessage' && /расформировали/.test(String(c.body.text)));
+  ok(dissolved.length === 5, 'расформирование объявленной команды уведомляет игроков', dissolved.length);
+  ok(JSON.parse(fake._db.settings.get('squads:csgo')).squads.length === 2, 'команда удалена, игроки вернулись в пул');
+}
+
+/* ============================================================
+   20. Оплата выключена: заявки не пропадают
+   ============================================================ */
+console.log('\n20. Оплата выключена — заявки с пометкой paid:false видны на модерации');
+{
+  const fake = createFakeD1();
+  const env = baseEnv(fake, { ENABLED_DISCIPLINES: 'csgo' });
+  fake._db.addLead({ telegramId: 950, type: 'team', discipline: 'csgo', payload: { name: 'Old Unpaid', players: [], payment: { required: true, paid: false } } });
+  mockTelegram();
+  await say(env, ADMIN, '/leads');
+  ok(/На модерации: 1/.test(last()), 'неоплаченная заявка из старого флоу видна при выключенной оплате', last());
+  await tap(env, ADMIN, 'mod:list:new');
+  ok(/Old Unpaid/.test(last()) && !/не оплачено/.test(last()), 'карточка без строки «не оплачено»', last());
 }
 
 console.log(`\nПройдено: ${passed}, провалено: ${failed}`);

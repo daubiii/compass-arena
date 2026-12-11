@@ -27,8 +27,8 @@ import {
   findApprovedTeamByName
 } from '../lib/db.js';
 import { esc, clean, truncate } from '../lib/esc.js';
-import { disciplineLabel, leadTypeLabel } from '../lib/domain.js';
-import { siteLine } from '../lib/texts.js';
+import { disciplineLabel, leadTypeLabel, paymentsActive } from '../lib/domain.js';
+import { siteLine, agentApprovedText } from '../lib/texts.js';
 import { kb, menuRow, backRow, screen, screenWithPhoto } from '../lib/ui.js';
 
 export const commands = ['leads', 'skip'];
@@ -97,6 +97,7 @@ async function showMenu(env, ctx, note) {
       { text: `✅ Одобренные (${counts.approved})`, data: 'mod:list:approved' },
       { text: `❌ Отклонённые (${counts.rejected})`, data: 'mod:list:rejected' }
     ],
+    [{ text: '👥 Пул игроков и команды', data: 'pool:m' }],
     [menuRow]
   ]);
 
@@ -406,7 +407,7 @@ async function stripButtons(env, ctx) {
 }
 
 /** Текст карточки заявки */
-function leadCard(lead, author) {
+function leadCard(env, lead, author) {
   const p = lead.payload || {};
   const lines = [
     `${esc(disciplineLabel(lead.discipline))} · ${esc(leadTypeLabel(lead.type))}`,
@@ -418,7 +419,7 @@ function leadCard(lead, author) {
     lines.push(`Логотип: ${p.logo ? (p.logoOversized ? 'больше лимита' : 'загружен') : 'нет'}`);
     lines.push(`Капитан: ${esc(p.captainNick || '—')}`);
     // Показываем только след платежа (данные есть в payload); без него строка не нужна
-    if (p.payment) {
+    if (p.payment && (p.payment.paid || p.payment.proofFileId || paymentsActive(env))) {
       lines.push(`Оплата: ${p.payment.paid
         ? `💳 оплачено ${p.payment.amountRub ? p.payment.amountRub + ' ₽' : ''} (ЮKassa)`
         : p.payment.proofFileId
@@ -437,7 +438,8 @@ function leadCard(lead, author) {
   } else if (lead.type === 'free_agent') {
     lines.push(`Ник: ${esc(p.nick || '—')}`);
     lines.push(`Позиция: ${esc(p.roleLabel || p.role || '—')}`);
-    if (p.rank) lines.push(`Ранг: ${esc(p.rank)}`);
+    if (p.elo) lines.push(`Elo: ${esc(String(p.elo))}`);
+    else if (p.rank) lines.push(`Ранг: ${esc(p.rank)}`);
     if (p.note) lines.push(`О себе: ${esc(truncate(p.note, 200))}`);
   } else {
     lines.push(`Ник: ${esc(p.nick || '—')}`);
@@ -478,7 +480,7 @@ async function sendCard(env, ctx, lead, { note = null, backToList = null } = {})
     console.warn('[mod] не удалось прочитать автора заявки:', err && err.message);
   }
 
-  const text = (note ? `${note}\n\n` : '') + leadCard(lead, author);
+  const text = (note ? `${note}\n\n` : '') + leadCard(env, lead, author);
   const keyboard = leadKeyboard(lead, backToList);
   const logo = lead.type === 'team' && lead.payload && lead.payload.logo ? lead.payload.logo : null;
 
@@ -515,7 +517,7 @@ async function notifyAuthor(env, lead, status, reason) {
       text = `Заявка на команду «${esc(p.name || '')}» одобрена.\n` +
         'Команда появится на сайте после импорта.\n' + siteLine();
     } else if (lead.type === 'free_agent') {
-      text = 'Заявка свободного агента одобрена.\nКапитаны увидят тебя после импорта.\n' + siteLine();
+      text = agentApprovedText();
     } else {
       text = 'Заявка одобрена.\n' + siteLine();
     }
