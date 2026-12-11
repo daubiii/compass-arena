@@ -165,7 +165,7 @@ export function createFakeD1(seed = {}) {
       }
     },
     {
-      test: /^SELECT \* FROM leads WHERE status = 'pending' .* ORDER BY id ASC LIMIT 1$/,
+      test: /^SELECT \* FROM leads WHERE status = 'pending'.* ORDER BY id ASC LIMIT 1$/,
       first: (_p, q) => {
         const list = db.leads
           .filter((row) => row.status === 'pending' && visibleToModeration(row, q))

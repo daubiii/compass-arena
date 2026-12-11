@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS states (
 
 -- ---------- Заявки ----------
 -- type       — 'team' | 'free_agent' | 'player'
--- discipline — 'dota2' | 'csgo'
+-- discipline — 'dota2' | 'csgo' | 'clash' | 'brawl'
 -- status     — 'pending' | 'approved' | 'rejected'
 -- payload    — JSON с данными заявки (состав, ники, роли, логотип и т.п.)
 CREATE TABLE IF NOT EXISTS leads (

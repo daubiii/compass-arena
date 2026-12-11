@@ -21,7 +21,8 @@
 import { sendMessage, sendDocument, answerCallbackQuery } from '../lib/telegram.js';
 import { listApprovedForExport, getSetting } from '../lib/db.js';
 import { esc, dateStamp, plural } from '../lib/esc.js';
-import { DISCIPLINE_KEYS, disciplineLabel, disciplineGame } from '../lib/domain.js';
+import { DISCIPLINE_KEYS, disciplineLabel, disciplineGame, hasRoles, soloRole } from '../lib/domain.js';
+import { hasPool, loadAll, membersOf } from '../lib/squads.js';
 import { kb, menuRow, backRow, screen } from '../lib/ui.js';
 
 export const commands = ['export'];
@@ -144,11 +145,41 @@ const disciplinesFor = (choice) => (choice === 'both' ? DISCIPLINE_KEYS.slice() 
 /** Одобренные команды и агенты по дисциплине */
 async function collect(env, discipline) {
   const approved = await listApprovedForExport(env, { discipline });
-  return {
-    teams: approved.filter((lead) => lead.type === 'team'),
-    agents: approved.filter((lead) => lead.type === 'free_agent' || lead.type === 'player')
-  };
+  const teams = approved.filter((lead) => lead.type === 'team');
+  let agents = approved.filter((lead) => lead.type === 'free_agent' || lead.type === 'player');
+
+  // Команды, собранные организатором из пула (только объявленные) — как обычные команды.
+  // id = 1_000_000 + номер сквада: они идут после команд, поданных капитанами.
+  if (hasPool(discipline)) {
+    const { doc, agents: byId, assigned } = await loadAll(env, discipline);
+    for (const squad of doc.squads.filter((s) => s.status === 'announced')) {
+      const members = membersOf(squad, doc, byId);
+      const captain = byId.get(squad.captain) || (members[0] && members[0].lead) || null;
+      teams.push({
+        id: 1000000 + squad.id,
+        telegram_id: captain ? captain.telegram_id : null,
+        payload: {
+          name: squad.name,
+          logo: '',
+          captainNick: captain ? (captain.payload.nick || '') : '',
+          captainTelegramId: captain ? captain.telegram_id : null,
+          players: members.map((m, index) => {
+            const role = hasRoles(discipline) && m.lead.payload.role
+              ? { num: m.lead.payload.role, label: m.lead.payload.roleLabel || '' }
+              : soloRole(discipline, index);
+            return { nick: m.lead.payload.nick || '', role: role.num, roleLabel: role.label };
+          })
+        }
+      });
+    }
+    // Игроки, уже попавшие в команду, в список свободных агентов не идут
+    agents = agents.filter((lead) => !assigned.has(lead.id));
+  }
+  return { teams, agents };
 }
+
+/** Для самопроверки */
+export const collectForTest = collect;
 
 /** Сводка для подтверждения: сколько команд, агентов и файлов будет */
 async function summary(env, choice, target) {
@@ -178,7 +209,7 @@ function screenDiscipline() {
       'Выбери дисциплину:'
     ].join('\n'),
     keyboard: kb([
-      [{ text: 'Dota 2', data: 'exp:disc:dota2' }, { text: 'CS:GO', data: 'exp:disc:csgo' }],
+      [{ text: 'Dota 2', data: 'exp:disc:dota2' }, { text: 'CS2', data: 'exp:disc:csgo' }],
       [{ text: 'Clash Royale', data: 'exp:disc:clash' }, { text: 'Brawl Stars', data: 'exp:disc:brawl' }],
       [{ text: 'Все дисциплины', data: 'exp:disc:both' }],
       [menuRow]

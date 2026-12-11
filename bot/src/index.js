@@ -22,18 +22,19 @@ import { esc, truncate } from './lib/esc.js';
 import * as startHandler from './handlers/start.js';
 import * as registrationHandler from './handlers/registration.js';
 import * as moderationHandler from './handlers/moderation.js';
+import * as poolHandler from './handlers/pool.js';
 import * as exportHandler from './handlers/export.js';
 import * as myHandler from './handlers/my.js';
 import { onPreCheckoutQuery, onSuccessfulPayment } from './handlers/payments.js';
 
 /** Порядок важен: /start и /cancel перехватываются первыми */
-const HANDLERS = [startHandler, registrationHandler, moderationHandler, exportHandler, myHandler];
+const HANDLERS = [startHandler, registrationHandler, moderationHandler, poolHandler, exportHandler, myHandler];
 
 /**
  * Версия сборки. Видна в ответе GET / — по ней сразу понятно,
  * доехал ли до Cloudflare последний деплой (меняется вручную при выкладке).
  */
-export const BUILD_VERSION = '1.5.0';
+export const BUILD_VERSION = '1.6.0';
 
 export default {
   async fetch(request, env, ctx) {
@@ -206,7 +207,7 @@ async function sendUnknownCommand(env, chatId, cmd, admin) {
     '/start · /my · /faq · /help · /cancel'
   ];
   if (admin) {
-    lines.push('', 'Для организаторов:', '/leads · /export');
+    lines.push('', 'Для организаторов:', '/leads · /pool · /teams · /elo · /export');
   }
   await sendMessage(env, chatId, lines.join('\n'), {
     keyboard: inlineKeyboard([[{ text: '🏠 В меню', data: 'act:menu' }]])

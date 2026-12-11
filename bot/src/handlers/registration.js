@@ -31,8 +31,9 @@ import {
   DISCIPLINES, disciplineLabel, roleByKey, rolesOf, teamSizeOf, hasRoles, soloRole, sizeLabel, isSolo,
   isDisciplineOpen, paymentRequired
 } from '../lib/domain.js';
-import { CANCEL_HINT, CONTACTS, contactsBlock, problem, stepTitle, paymentOfferText } from '../lib/texts.js';
+import { CANCEL_HINT, CONTACTS, contactsBlock, problem, stepTitle, paymentOfferText, agentSubmittedText } from '../lib/texts.js';
 import { buildInvoice, paymentsEnabled, priceLabel } from '../lib/payments.js';
+import { usesElo, parseElo } from '../lib/squads.js';
 import { showMainMenu } from './start.js';
 
 /** /skip нужен на необязательных шагах (логотип, ранг, описание, название команды игрока) */
@@ -214,7 +215,7 @@ function screenType(discipline) {
       teamSizeOf(discipline) === 1
         ? '🏆 Участник — название, логотип и игровой ник'
         : `🏆 Команда ${sizeLabel(discipline)} — название, логотип и ${teamSizeOf(discipline)} игроков` + (hasRoles(discipline) ? ' с ролями' : ''),
-      '🎯 Свободный агент — ник, роль, ранг, описание',
+      '🎯 Свободный агент — ник, Elo, описание. Команду тебе соберут организаторы',
       '🧍 Заявка игрока — ник, команда, роль'
     ].join('\n'),
     keyboard: kb([
@@ -439,6 +440,19 @@ function screenAgentRole(temp, note) {
 }
 
 function screenAgentRank(temp, note) {
+  if (usesElo(temp.discipline)) {
+    return {
+      text: [
+        note ? `${note}\n` : '',
+        stepTitle(agentNo(temp, 3), agentTotal(temp)),
+        '',
+        'Твой <b>Elo</b> на Faceit — числом, например: 1850.',
+        'По нему организаторы соберут команды равной силы, поэтому пиши честно: слишком сильная или слабая команда — это неинтересно всем.',
+        'Нет Faceit — поставь примерную оценку своей силы числом и расскажи об этом в описании на следующем шаге.' + CANCEL_HINT
+      ].filter(Boolean).join('\n'),
+      keyboard: kb([backRow()])
+    };
+  }
   return {
     text: [
       note ? `${note}\n` : '',
@@ -459,6 +473,7 @@ function screenAgentNote(temp, note) {
       stepTitle(agentNo(temp, 4), agentTotal(temp)),
       '',
       'Кратко о себе: опыт, сильные стороны, когда играешь (до 300 символов).',
+      ...(usesElo(temp.discipline) ? ['Организаторы это видят, когда собирают команды.'] : []),
       'Если не нужно — /skip.' + CANCEL_HINT
     ].filter(Boolean).join('\n'),
     keyboard: kb([[{ text: 'Без описания', data: 'reg:skip:note' }], backRow()])
@@ -547,6 +562,10 @@ async function handleSkip(env, ctx) {
   }
 
   if (state.step === STEP.AGENT_RANK) {
+    if (usesElo(temp.discipline)) {
+      await sendMessage(env, ctx.chatId, problem('Elo обязателен — по нему собираются команды. Напиши число, например 1850.'), { keyboard: kb([menuRow]) });
+      return true;
+    }
     const updated = { ...temp, rank: '' };
     await setState(env, ctx.userId, STEP.AGENT_NOTE, updated);
     await replace(env, ctx, screenAgentNote(updated));
@@ -627,7 +646,7 @@ async function onDiscipline(env, query, ctx, discipline) {
 async function onLocked(env, query, discipline) {
   const label = DISCIPLINES[discipline] ? DISCIPLINES[discipline].label : 'Эта дисциплина';
   await answerCallbackQuery(env, query.id, {
-    text: `${label}: регистрация пока закрыта. Сейчас идёт набор на CS:GO.`,
+    text: `${label}: регистрация пока закрыта. Сейчас идёт набор на CS2.`,
     showAlert: true
   });
   return true;
@@ -807,6 +826,10 @@ async function onSkipButton(env, query, ctx, what) {
   }
 
   if (what === 'rank' && state.step === STEP.AGENT_RANK) {
+    if (usesElo(temp.discipline)) {
+      await answerCallbackQuery(env, query.id, { text: 'Elo обязателен — напиши число', showAlert: true });
+      return true;
+    }
     await answerCallbackQuery(env, query.id, { text: 'Без ранга' });
     const updated = { ...temp, rank: '' };
     await setState(env, ctx.userId, STEP.AGENT_NOTE, updated);
@@ -1295,6 +1318,14 @@ async function onAgentNick(env, ctx, temp, raw) {
 }
 
 async function onAgentRank(env, ctx, temp, raw) {
+  if (usesElo(temp.discipline)) {
+    const elo = parseElo(raw);
+    if (!elo) return fail(env, ctx, 'Нужно число от 100 до 30000, например: 1850.', screenAgentRank(temp));
+    const updated = { ...temp, elo, rank: `Elo ${elo}` };
+    await setState(env, ctx.userId, STEP.AGENT_NOTE, updated);
+    await send(env, ctx, screenAgentNote(updated));
+    return true;
+  }
   const rank = canSkip(raw) ? '' : clean(raw);
   if (rank.length > 40) return fail(env, ctx, 'Ранг слишком длинный — до 40 символов. Например: Immortal или Global Elite.', screenAgentRank(temp));
   const updated = { ...temp, rank };
@@ -1323,6 +1354,7 @@ async function submitAgent(env, ctx, temp) {
     role: temp.role,
     roleLabel: temp.roleLabel,
     rank: temp.rank || '',
+    ...(temp.elo ? { elo: temp.elo } : {}),
     note: temp.note || ''
   };
 
@@ -1335,15 +1367,12 @@ async function submitAgent(env, ctx, temp) {
 
   await resetState(env, ctx.userId);
   await sendMessage(env, ctx.chatId,
-    `Заявка <code>#${leadId}</code> принята.\n` +
-    `Дисциплина: ${esc(disciplineLabel(temp.discipline))}\n\n` +
-    'Капитаны увидят её после модерации. Статус — в /my.\n' + contactsBlock(),
-    { keyboard: kb([menuRow]) }
-  );
+    agentSubmittedText({ leadId, label: esc(disciplineLabel(temp.discipline)) }),
+    { keyboard: kb([[{ text: '📋 Мои заявки', data: 'my:list' }], menuRow]) });
 
   await notifyAdmins(env,
     `📥 <b>Свободный агент</b>\n` +
-    `${esc(temp.nick)} · ${esc(disciplineLabel(temp.discipline))} · ${esc(temp.roleLabel || '')}\n` +
+    `${esc(temp.nick)} · ${esc(disciplineLabel(temp.discipline))}${temp.elo ? ' · Elo ' + temp.elo : ''}${temp.roleLabel && hasRoles(temp.discipline) ? ' · ' + esc(temp.roleLabel) : ''}\n` +
     `Заявка <code>#${leadId}</code> · /leads`
   );
   return true;

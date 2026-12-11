@@ -21,6 +21,8 @@ import { CONTACTS, SITE_URL, contactsBlock } from '../lib/texts.js';
 import { priceLabel } from '../lib/payments.js';
 import { paymentsActive } from '../lib/domain.js';
 import { screen } from '../lib/ui.js';
+import { hasPool, loadAll, squadOfLead, membersOf } from '../lib/squads.js';
+import { poolExplain } from '../lib/texts.js';
 
 /** Оплата обязательна и ещё не прошла? (payload.payment ставит флоу ЮKassa) */
 function needsPayment(env, lead) {
@@ -96,7 +98,7 @@ function leadDetails(env, lead) {
     out.push(`Команда: <b>${esc(p.name || '—')}</b>`);
     if (p.captainNick) out.push(`Капитан: ${esc(p.captainNick)}`);
     // Строку оплаты показываем только там, где она вообще есть (включённая оплата или след платежа)
-    if (p.payment || paymentRequired(env, lead.discipline)) {
+    if (isPaid(lead) || paymentRequired(env, lead.discipline)) {
       out.push(`Оплата: ${isPaid(lead) ? '✅ оплачено' : '⏳ не оплачено'}`);
     }
     const players = Array.isArray(p.players) ? p.players : [];
@@ -104,7 +106,8 @@ function leadDetails(env, lead) {
   } else if (lead.type === 'free_agent') {
     out.push(`Ник: <b>${esc(p.nick || '—')}</b>`);
     out.push(`Позиция: ${esc(p.roleLabel || p.role || '—')}`);
-    if (p.rank) out.push(`Ранг: ${esc(p.rank)}`);
+    if (p.elo) out.push(`Elo: <b>${esc(String(p.elo))}</b>`);
+    else if (p.rank) out.push(`Ранг: ${esc(p.rank)}`);
     if (p.note) out.push(`О себе: ${esc(truncate(p.note, 200))}`);
   } else {
     out.push(`Ник: <b>${esc(p.nick || '—')}</b>`);
@@ -114,7 +117,7 @@ function leadDetails(env, lead) {
   return out;
 }
 
-function nextStepText(env, lead) {
+function nextStepText(env, lead, squadText = '') {
   if (lead.status === 'pending') {
     if (needsPayment(env, lead)) {
       return 'Организаторы увидят заявку сразу после оплаты взноса — кнопка ниже.\n' +
@@ -123,6 +126,10 @@ function nextStepText(env, lead) {
     return 'Организаторы проверяют заявки вручную. Решение придёт в этот чат.\nПередумал или ошибся — заявку можно отозвать и подать заново.';
   }
   if (lead.status === 'approved') {
+    if (lead.type === 'free_agent' && squadText) return squadText;
+    if (lead.type === 'free_agent' && hasPool(lead.discipline)) {
+      return '✅ Ты в списке игроков. Организаторы соберут команды по 5 человек равной силы — когда твоя команда будет готова, бот пришлёт состав сюда.';
+    }
     return lead.type === 'team'
       ? `Команда будет показана на сайте после импорта организаторами.\n${SITE_URL}`
       : 'Заявка принята. Капитаны увидят её после импорта организаторами.';
@@ -135,14 +142,30 @@ function nextStepText(env, lead) {
   return 'Заявка отозвана. Можно подать новую в любой момент.';
 }
 
+/** Для одобренного свободного агента: в какой он команде (если уже собрали и объявили) */
+async function squadTextFor(env, lead) {
+  if (lead.status !== 'approved' || lead.type !== 'free_agent' || !hasPool(lead.discipline)) return '';
+  try {
+    const { doc, agents } = await loadAll(env, lead.discipline);
+    const squad = squadOfLead(doc, lead.id);
+    if (!squad || squad.status !== 'announced') return '';
+    const mates = membersOf(squad, doc, agents).map((m, i) => `${i + 1}. ${esc((m.lead.payload || {}).nick || '—')}`);
+    return `🏆 Ты в команде <b>«${esc(squad.name)}»</b>:\n${mates.join('\n')}\n\nКонтакты тиммейтов — в сообщении с составом. Вопросы: ${CONTACTS}`;
+  } catch (err) {
+    console.warn('[my] не удалось прочитать состав команды:', err && err.message);
+    return '';
+  }
+}
+
 async function showLead(env, ctx, lead) {
+  const squadText = await squadTextFor(env, lead);
   const lines = [
     `${leadStatusIcon(lead.status)} <b>Заявка #${lead.id}</b> — ${leadStatusLabel(lead.status)}`,
     `${esc(leadTypeLabel(lead.type))} · ${esc(disciplineLabel(lead.discipline))} · ${shortDate(lead.created_at)}`,
     '',
     ...leadDetails(env, lead),
     '',
-    nextStepText(env, lead)
+    nextStepText(env, lead, squadText)
   ];
 
   const rows = [];
@@ -196,7 +219,7 @@ const FAQ = {
       'Для заявки команды понадобятся:',
       '• название (2–30 символов);',
       '• логотип — картинкой, не больше ' + logoKb() + ' КБ;',
-      '• состав: пять игроков в Dota 2 и CS:GO, три в Brawl Stars; ники, а в Dota 2 ещё и позиция;',
+      '• состав: пять игроков в Dota 2 и CS2, три в Brawl Stars; ники, а в Dota 2 ещё и позиция;',
       '• ник капитана (если у тебя нет @username, бот спросит).',
       '',
       'Перед отправкой бот покажет итоговую карточку — в ней можно всё поправить.'
@@ -205,11 +228,20 @@ const FAQ = {
   agent: {
     title: 'Я без команды',
     text: () => [
-      'Два варианта:',
-      '• <b>Ищу команду</b> — ник, ранг и пара слов о себе (в Dota 2 ещё позиция). Капитаны увидят тебя после модерации.',
-      '• <b>Заявка игрока</b> — если уже знаешь, в какую команду хочешь: ник и команда (в Dota 2 ещё позиция).',
+      '<b>Ищу команду</b> — ник, Elo и пара слов о себе. Дальше всё делают организаторы:',
       '',
+      poolExplain(),
+      '',
+      '<b>Заявка игрока</b> — если уже знаешь, в какую команду хочешь: ник и команда.',
       'Clash Royale — без команд: просто ник, логотип не нужен.'
+    ].join('\n')
+  },
+  elo: {
+    title: 'Зачем нужен Elo',
+    text: () => [
+      'Организаторы собирают команды из свободных игроков так, чтобы они были примерно равны по силе: без «слабой» и «сильной» команды в сетке.',
+      'Поэтому пиши свой Faceit Elo честно. Нет Faceit — поставь примерную оценку числом и расскажи в описании.',
+      'Если Elo указан неверно, организатор может его поправить.'
     ].join('\n')
   },
   logo: {
