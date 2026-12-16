@@ -17,6 +17,7 @@
        squads: [{ id, name, members: [leadId…], captain: leadId,
                   status: 'draft' | 'announced', createdAt, announcedAt }],
        elo: { "<leadId>": 1850 }           // ручные правки Elo организатором
+       , bc: { n, sent: [leadId…], done, at }  // последняя рассылка пулу «не хватает N»
      }
    ============================================================ */
 
@@ -73,7 +74,8 @@ export async function loadDoc(env, discipline) {
       v: 1,
       nextId: Number(doc.nextId) || 1,
       squads: Array.isArray(doc.squads) ? doc.squads : [],
-      elo: doc.elo && typeof doc.elo === 'object' ? doc.elo : {}
+      elo: doc.elo && typeof doc.elo === 'object' ? doc.elo : {},
+      bc: doc.bc && typeof doc.bc === 'object' && Array.isArray(doc.bc.sent) ? doc.bc : null
     };
   } catch {
     return emptyDoc();

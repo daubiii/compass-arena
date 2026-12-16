@@ -34,7 +34,7 @@ const HANDLERS = [startHandler, registrationHandler, moderationHandler, poolHand
  * Версия сборки. Видна в ответе GET / — по ней сразу понятно,
  * доехал ли до Cloudflare последний деплой (меняется вручную при выкладке).
  */
-export const BUILD_VERSION = '1.6.0';
+export const BUILD_VERSION = '1.7.0';
 
 export default {
   async fetch(request, env, ctx) {
@@ -207,7 +207,7 @@ async function sendUnknownCommand(env, chatId, cmd, admin) {
     '/start · /my · /faq · /help · /cancel'
   ];
   if (admin) {
-    lines.push('', 'Для организаторов:', '/leads · /pool · /teams · /elo · /export');
+    lines.push('', 'Для организаторов:', '/leads · /pool · /teams · /need · /elo · /export');
   }
   await sendMessage(env, chatId, lines.join('\n'), {
     keyboard: inlineKeyboard([[{ text: '🏠 В меню', data: 'act:menu' }]])

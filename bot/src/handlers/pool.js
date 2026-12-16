@@ -5,6 +5,7 @@
      /pool                  — пул одобренных свободных агентов
      /teams                 — собранные команды
      /elo <№ заявки> <Elo>  — поправить Elo игрока (или «сброс»)
+     /need [N]              — рассылка пулу «не хватает N игроков»
 
      pool:m:<d>                    — экран пула
      pool:pick:<d>                 — ручной выбор: список с галочками
@@ -14,6 +15,9 @@
      pool:name:<d>                 — название по умолчанию
      pool:auto:<d>:<variant>       — авто-подбор: предпросмотр
      pool:ok:<d>:<variant>:<n>     — создать предложенные команды
+     pool:bc:<d>[:n]               — рассылка пулу: предпросмотр
+     pool:bs:<d>:<n>               — отправить рассылку
+     pool:bt:<d>:<n>               — текст для канала
      sq:l:<d>                      — список команд
      sq:v:<d>:<id>                 — карточка команды
      sq:an:<d>:<id> / sq:ana:<d>   — объявить игрокам (одну / все черновики)
@@ -36,10 +40,10 @@ import {
   hasPool, loadAll, saveDoc, statsOf, spreadOf, planTeams, addSquad, findSquad,
   removeSquad, membersOf, parseElo
 } from '../lib/squads.js';
-import { squadAnnounceText, squadDissolvedText } from '../lib/texts.js';
+import { squadAnnounceText, squadDissolvedText, poolCallText, poolCallChannelText } from '../lib/texts.js';
 import { kb, menuRow, backRow, screen } from '../lib/ui.js';
 
-export const commands = ['pool', 'teams', 'elo'];
+export const commands = ['pool', 'teams', 'elo', 'need'];
 export const callbackPrefixes = ['pool', 'sq'];
 
 const STEP_PICK = 'pool_pick';
@@ -49,6 +53,7 @@ const OWN_STEPS = new Set([STEP_PICK, STEP_NAME, STEP_RENAME]);
 
 const LIST_LIMIT = 40;   // строк в тексте пула
 const PICK_LIMIT = 60;   // кнопок в ручном выборе
+const CALL_BATCH = 40;   // получателей за одно нажатие (лимит подзапросов Workers)
 
 const fmt = (elo) => (elo == null ? '—' : String(elo));
 const nickOf = (lead) => (lead.payload && lead.payload.nick) || '—';
@@ -83,12 +88,13 @@ async function adminOnly(env, ctx, query) {
    Команды
    ============================================================ */
 export async function handleCommand(env, message, ctx) {
-  if (ctx.cmd !== 'pool' && ctx.cmd !== 'teams' && ctx.cmd !== 'elo') return false;
+  if (!commands.includes(ctx.cmd)) return false;
   if (await adminOnly(env, ctx, null)) return true;
 
   const d = pickDiscipline(env, ctx.args && ctx.args[0]);
   if (ctx.cmd === 'pool') return showPool(env, ctx, d);
   if (ctx.cmd === 'teams') return showSquads(env, ctx, d);
+  if (ctx.cmd === 'need') return showCall(env, ctx, d, Number((ctx.args || [])[0]) || 0);
   return setElo(env, ctx, d);
 }
 
@@ -164,6 +170,9 @@ export async function handleCallback(env, query, ctx) {
         case 'clr': await answerCallbackQuery(env, query.id); return startPick(env, ctx, d);
         case 'mk': return askName(env, query, ctx, d);
         case 'name': return createFromPick(env, query, ctx, d, '');
+        case 'bc': await answerCallbackQuery(env, query.id); return showCall(env, ctx, d, Number(p1) || 0);
+        case 'bs': return sendCall(env, query, ctx, d, Number(p1));
+        case 'bt': return callChannelText(env, query, ctx, d, Number(p1));
         case 'auto': await answerCallbackQuery(env, query.id); return showAuto(env, ctx, d, Number(p1) || 0);
         case 'ok': return acceptAuto(env, query, ctx, d, Number(p1) || 0, Number(p2));
         default: break;
@@ -238,9 +247,108 @@ async function showPool(env, ctx, d, note) {
       { text: '⚡ Авто-подбор', data: `pool:auto:${d}:0` }
     ]);
   }
+  if (pool.length) rows.push([{ text: '📣 Позвать игроков (рассылка)', data: `pool:bc:${d}` }]);
   rows.push([{ text: `📋 Команды (${doc.squads.length})`, data: `sq:l:${d}` }]);
   rows.push([menuRow]);
   await screen(env, ctx, lines.join('\n'), kb(rows));
+  return true;
+}
+
+/* ============================================================
+   Рассылка пулу: «не хватает N игроков»
+   ============================================================ */
+
+/** Сколько игроков не хватает до полной команды (0 — пул кратен размеру команды) */
+function missingFor(poolLength, size) {
+  const rest = poolLength % size;
+  return rest ? size - rest : 0;
+}
+
+async function showCall(env, ctx, d, wanted) {
+  const size = teamSizeOf(d);
+  const { doc, pool } = await loadAll(env, d);
+  const auto = missingFor(pool.length, size);
+  const n = Math.min(Math.max(wanted || auto || size, 1), size);
+  const bc = doc.bc;
+  const resume = bc && bc.n === n && !bc.done;
+
+  const lines = [
+    `📣 <b>Рассылка пулу · ${esc(disciplineLabel(d))}</b>`,
+    '',
+    `В пуле: <b>${pool.length}</b> · команда: ${size}`,
+    auto
+      ? `До полной команды не хватает: <b>${auto}</b> (бот посчитал сам).`
+      : 'Пул кратен размеру команды — на ещё одну команду нужно добрать игроков, выбери сколько.',
+    '',
+    `Сообщение «не хватает <b>${n}</b>» получат все ${pool.length} из пула. Вот что они увидят:`,
+    '',
+    `<blockquote>${poolCallText(env, { label: esc(disciplineLabel(d)), missing: n })}</blockquote>`
+  ];
+  if (bc && bc.at) {
+    lines.push('', `<i>Прошлая рассылка: ${new Date(bc.at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })} (МСК), «не хватает ${bc.n}», получили ${bc.sent.length}${bc.done ? '' : ' — не закончена'}.</i>`);
+  }
+
+  const numbers = [];
+  for (let i = 1; i <= size; i++) {
+    numbers.push({ text: i === n ? `✅ ${i}` : String(i), data: `pool:bc:${d}:${i}` });
+  }
+  const rows = [numbers];
+  rows.push([{ text: resume ? '📣 Продолжить рассылку' : `📣 Отправить (${pool.length})`, data: `pool:bs:${d}:${n}` }]);
+  rows.push([{ text: '📝 Текст для канала', data: `pool:bt:${d}:${n}` }]);
+  rows.push([{ text: '⬅️ К пулу', data: `pool:m:${d}` }]);
+  await screen(env, ctx, lines.join('\n'), kb(rows));
+  return true;
+}
+
+async function sendCall(env, query, ctx, d, n) {
+  const size = teamSizeOf(d);
+  if (!Number.isInteger(n) || n < 1 || n > size) {
+    await answerCallbackQuery(env, query.id, { text: 'Неверное число', showAlert: true });
+    return true;
+  }
+  const { doc, pool } = await loadAll(env, d);
+  if (!pool.length) {
+    await answerCallbackQuery(env, query.id, { text: 'В пуле никого нет', showAlert: true });
+    return true;
+  }
+  await answerCallbackQuery(env, query.id, { text: 'Отправляю…' });
+
+  const prev = doc.bc && doc.bc.n === n && !doc.bc.done ? doc.bc : null;
+  const sent = new Set(prev ? prev.sent : []);
+  const todo = pool.filter((e) => !sent.has(e.lead.id));
+  const batch = todo.slice(0, CALL_BATCH);
+  const text = poolCallText(env, { label: esc(disciplineLabel(d)), missing: n });
+
+  let delivered = 0;
+  const failed = [];
+  for (const entry of batch) {
+    try {
+      await sendMessage(env, entry.lead.telegram_id, text, { keyboard: kb([[menuRow]]) });
+      delivered++;
+    } catch (err) {
+      console.warn('[pool] рассылка: не доставлено', entry.lead.telegram_id, err && err.message);
+      failed.push(nickOf(entry.lead));
+    }
+    sent.add(entry.lead.id);
+  }
+  const left = todo.length - batch.length;
+  doc.bc = { n, sent: [...sent], done: left === 0, at: new Date().toISOString() };
+  await saveDoc(env, d, doc);
+
+  const note = [
+    left === 0 ? `✅ Рассылка завершена: доставлено ${delivered}.` : `📣 Доставлено ${delivered}. Осталось ${left} — нажми «Продолжить рассылку».`,
+    failed.length ? `⚠️ Не доставлено (бот заблокирован): ${failed.map(esc).join(', ')}.` : ''
+  ].filter(Boolean).join('\n');
+  return showCall(env, ctx, d, n).then(() => sendMessage(env, ctx.chatId, note));
+}
+
+async function callChannelText(env, query, ctx, d, n) {
+  const size = teamSizeOf(d);
+  const missing = Math.min(Math.max(n || 1, 1), size);
+  await answerCallbackQuery(env, query.id);
+  await sendMessage(env, ctx.chatId, poolCallChannelText(env, { label: esc(disciplineLabel(d)), missing }));
+  await sendMessage(env, ctx.chatId, '☝️ Текст для поста в канал или чаты — скопируй и опубликуй.',
+    { keyboard: kb([[{ text: '📣 К рассылке', data: `pool:bc:${d}:${missing}` }]]) });
   return true;
 }
 
