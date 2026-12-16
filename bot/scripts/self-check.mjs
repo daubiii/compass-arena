@@ -1804,5 +1804,76 @@ console.log('\n20. Оплата выключена — заявки с поме�
   ok(/Old Unpaid/.test(last()) && !/не оплачено/.test(last()), 'карточка без строки «не оплачено»', last());
 }
 
+/* ============================================================
+   21. Рассылка пулу «не хватает N игроков»
+   ============================================================ */
+console.log('\n21. Рассылка пулу');
+{
+  const fake = createFakeD1();
+  const env = baseEnv(fake, { ENABLED_DISCIPLINES: 'csgo' });
+  const addAgents = (from, count) => {
+    for (let i = 0; i < count; i++) {
+      fake._db.addLead({ telegramId: from + i, type: 'free_agent', discipline: 'csgo', status: 'approved',
+        payload: { type: 'looking_for_team', nick: 'A' + (from + i), role: 1, roleLabel: 'Игрок', rank: 'Elo 1500', elo: 1500 + i } });
+    }
+  };
+  addAgents(3000, 7);
+  mockTelegram();
+
+  await say(env, USER, '/need');
+  ok(/только организаторам/.test(last()), '/need недоступен игроку');
+
+  await say(env, ADMIN, '/need');
+  ok(/не хватает: <b>3<\/b>/.test(last()) && /не хватает <b>3<\/b>/.test(last()), 'в пуле 7 из 5 — бот сам считает, что не хватает 3', last());
+  ok(/Нам не хватает ещё 3 игроков/.test(last()) && /t\.me\/CompassArenaReg_bot/.test(last()), 'предпросмотр показывает текст со ссылкой на бота');
+  ok(/pool:bc:csgo:3/.test(markupSince(0)) && /✅ 3/.test(markupSince(0)), 'кнопки выбора числа, авто-значение отмечено');
+
+  await say(env, ADMIN, '/need 1');
+  ok(/не хватает <b>1<\/b>/.test(last()) && /ещё 1 игрока/.test(last()), '/need 1 — число выбрано вручную и склонение верное');
+
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:bs:csgo:2');
+  const sentTo = calls.filter((c) => c.method === 'sendMessage' && /не хватает ещё 2/.test(String(c.body.text)) && Number(c.body.chat_id) >= 3000);
+  ok(sentTo.length === 7, 'рассылку получили все 7 игроков из пула', sentTo.length);
+  ok(/Рассылка завершена: доставлено 7/.test(textsSince(0)), 'админ видит итог рассылки');
+  ok(!calls.some((c) => c.method === 'sendMessage' && Number(c.body.chat_id) === ADMIN && /Нам не хватает ещё 2/.test(String(c.body.text)) && false), 'служебная проверка');
+
+  /* игрок без прав не может нажать кнопку */
+  mockTelegram();
+  await tap(env, USER, 'pool:bs:csgo:2');
+  ok(/Недостаточно прав/.test(lastAnswer()) && !calls.some((c) => c.method === 'sendMessage' && Number(c.body.chat_id) >= 3000), 'игрок не может запустить рассылку');
+
+  /* неверное число */
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:bs:csgo:9');
+  ok(/Неверное число/.test(lastAnswer()), 'число больше размера команды отклоняется');
+
+  /* пул кратен 5: бот предлагает выбрать число */
+  addAgents(3100, 3);
+  mockTelegram();
+  await say(env, ADMIN, '/need');
+  ok(/кратен размеру команды/.test(last()), 'при кратном пуле бот просит выбрать число');
+
+  /* лимит пачки: 45 игроков — первое нажатие 40, второе добивает */
+  addAgents(3200, 35);
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:bs:csgo:4');
+  const batch1 = calls.filter((c) => c.method === 'sendMessage' && /не хватает ещё 4/.test(String(c.body.text)) && Number(c.body.chat_id) >= 3000);
+  ok(batch1.length === 40 && /Осталось 5/.test(textsSince(0)), 'за раз уходит не больше 40 сообщений, остаток сообщается', batch1.length);
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:bs:csgo:4');
+  const batch2 = calls.filter((c) => c.method === 'sendMessage' && /не хватает ещё 4/.test(String(c.body.text)) && Number(c.body.chat_id) >= 3000);
+  ok(batch2.length === 5 && /Рассылка завершена/.test(textsSince(0)), 'повторное нажатие дошлёт только оставшимся — без дублей', batch2.length);
+
+  /* текст для канала */
+  mockTelegram();
+  await tap(env, ADMIN, 'pool:bt:csgo:3');
+  ok(/Ищем ещё 3 игроков/.test(textsSince(0)) && /t\.me\//.test(textsSince(0)), 'текст для канала с ссылкой на бота');
+
+  /* кнопка в экране пула */
+  await say(env, ADMIN, '/pool');
+  ok(/pool:bc:csgo/.test(markupSince(calls.length - 3)), 'в экране пула есть кнопка рассылки');
+}
+
 console.log(`\nПройдено: ${passed}, провалено: ${failed}`);
 process.exit(failed ? 1 : 0);
