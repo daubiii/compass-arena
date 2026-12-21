@@ -24,7 +24,7 @@
 
 <link rel="preload" href="/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=a5394af">
+<link rel="stylesheet" href="/site.css?v=359bf3c">
 <style>
 /* ==========================================================
    АРХИВ ОРГАНИЗАЦИИ
@@ -59,7 +59,7 @@
 .h-nav[hidden] { display: none; }
 .h-nav-inner { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .h-nav-inner::-webkit-scrollbar { display: none; }
-.h-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(8,9,12,.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--text-2); font-size: 13px; text-decoration: none; white-space: nowrap; transition: color .2s, background .2s, border-color .2s; }
+.h-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--bg); color: var(--text-2); font-size: 13px; text-decoration: none; white-space: nowrap; transition: color .2s, background .2s, border-color .2s; }
 .h-chip:hover { color: var(--text); border-color: var(--line-3); }
 .h-chip.is-active { background: var(--text); color: #0b0c0e; border-color: var(--text); }
 .h-chip .no { font-family: var(--display); font-weight: 400; font-size: 11.5px; opacity: .8; }
@@ -88,7 +88,7 @@
 .now-bar { height: 1px; background: var(--line-2); position: relative; margin-bottom: 30px; }
 .now-bar i { position: absolute; left: 0; top: -1px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); }
 .now-roster { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
-.now-team { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; background: var(--raise); }
+.now-team { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 13.5px; background: var(--raise); }
 .now-team.is-champ { border-color: rgba(var(--gold-rgb),.5); color: var(--gold-hi); }
 .now-team .ic { font-size: 14px; }
 .now-cta { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -183,7 +183,7 @@
 
 /* ---------- Витрина MVP ---------- */
 .h-mvp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.h-mvp-card { border: 1px solid var(--line); border-left: 2px solid var(--gold); border-radius: var(--r-md); background: linear-gradient(180deg, var(--card), var(--raise)); padding: 20px 22px; text-decoration: none; transition: border-color .25s, transform .3s var(--ease); }
+.h-mvp-card { border: 1px solid var(--line); border-left: 2px solid var(--gold); border-radius: var(--r-md); background: var(--card); padding: 20px 22px; text-decoration: none; transition: border-color .25s, transform .3s var(--ease); }
 .h-mvp-card:hover { border-color: var(--gold); transform: translateY(-3px); }
 .h-mvp-card .nick { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--gold-hi); overflow-wrap: anywhere; }
 .h-mvp-card .team { font-size: 13px; color: var(--text-3); margin-top: 6px; }
@@ -198,7 +198,7 @@
 .h-blank p { color: var(--text-2); max-width: 56ch; }
 
 /* ---------- Чипы-факты ---------- */
-.h-fact { display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--text-2); font-size: 12px; white-space: nowrap; }
+.h-fact { display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 11px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--text-2); font-size: 12px; white-space: nowrap; }
 .h-fact.gold { color: var(--gold-hi); border-color: rgba(var(--gold-rgb),.45); background: rgba(var(--gold-rgb),.1); }
 .h-fact.live { color: var(--blood-hi); border-color: rgba(201,79,67,.5); background: rgba(201,79,67,.12); }
 
@@ -343,10 +343,10 @@
 
 <button class="to-top" id="toTop" aria-label="Наверх"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"></use></svg></button>
 
-<script src="/assets/ca-games.js?v=a5394af" defer></script>
-<script src="/assets/ca-data.js?v=a5394af" defer></script>
-<script src="/assets/ca-ui.js?v=a5394af" defer></script>
-<script src="/assets/ca-views.js?v=a5394af" defer></script>
-<script src="/assets/ca-history.js?v=a5394af" defer></script>
+<script src="/assets/ca-games.js?v=359bf3c" defer></script>
+<script src="/assets/ca-data.js?v=359bf3c" defer></script>
+<script src="/assets/ca-ui.js?v=359bf3c" defer></script>
+<script src="/assets/ca-views.js?v=359bf3c" defer></script>
+<script src="/assets/ca-history.js?v=359bf3c" defer></script>
 </body>
 </html>

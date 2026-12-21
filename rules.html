@@ -24,7 +24,7 @@
 
 <link rel="preload" href="/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=a5394af">
+<link rel="stylesheet" href="/site.css?v=359bf3c">
 
 <style>
 /* ==========================================================
@@ -53,9 +53,8 @@
 .toc-in { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .toc-in::-webkit-scrollbar { display: none; }
 .toc a {
-  flex: none; height: 36px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid var(--line-2); background: rgba(8,9,12,.72);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  flex: none; height: 36px; padding: 0 16px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-2); background: var(--bg);
   color: var(--text-2); font-size: 13.5px; text-decoration: none;
   display: inline-flex; align-items: center; gap: 9px;
   transition: color .2s, background .2s, border-color .2s;
@@ -87,7 +86,7 @@
 .contacts { padding: 0 0 100px; }
 .contacts-card {
   border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: linear-gradient(180deg, var(--card), var(--raise));
+  background: var(--card);
   padding: 34px 36px; display: grid; grid-template-columns: 1fr auto; gap: 24px 48px; align-items: center;
 }
 .contacts-card h2 { font-family: var(--display); font-weight: 300; font-size: 26px; margin-bottom: 8px; }
@@ -296,7 +295,7 @@
   <svg class="ic" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
 </button>
 
-<script src="/assets/ca-ui.js?v=a5394af" defer></script>
-<script src="/assets/ca-rules.js?v=a5394af" defer></script>
+<script src="/assets/ca-ui.js?v=359bf3c" defer></script>
+<script src="/assets/ca-rules.js?v=359bf3c" defer></script>
 </body>
 </html>

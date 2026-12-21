@@ -760,53 +760,6 @@
     try { el.textContent = JSON.stringify(D.schemaOrg()); } catch (e) {}
   }
 
-  /* ---------- Пыль на первом экране ---------- */
-  function initDust() {
-    var canvas = document.getElementById('dust');
-    if (!canvas || !canvas.getContext) return;
-    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var ctx = canvas.getContext('2d'), parts = [], w = 0, h = 0, running = true;
-    if (!ctx) return;
-    var count = global.innerWidth < 820 ? 16 : 34;
-
-    function resize() {
-      var r = canvas.getBoundingClientRect();
-      var dpr = Math.min(global.devicePixelRatio || 1, 2);
-      w = r.width; h = r.height;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resize();
-    global.addEventListener('resize', resize);
-    for (var i = 0; i < count; i++) {
-      parts.push({
-        x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + .4,
-        vx: (Math.random() - .5) * .12, vy: -Math.random() * .22 - .04, a: Math.random() * .5 + .15
-      });
-    }
-    function frame() {
-      if (!running) return;
-      ctx.clearRect(0, 0, w, h);
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i];
-        p.x += p.vx; p.y += p.vy;
-        if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
-        if (p.x < -4) p.x = w + 4;
-        if (p.x > w + 4) p.x = -4;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283);
-        ctx.fillStyle = 'rgba(236,214,163,' + p.a + ')'; ctx.fill();
-      }
-      global.requestAnimationFrame(frame);
-    }
-    if ('IntersectionObserver' in global) {
-      new IntersectionObserver(function (en) {
-        var was = running; running = en[0].isIntersecting;
-        if (running && !was) global.requestAnimationFrame(frame);
-      }).observe(canvas);
-    }
-    global.requestAnimationFrame(frame);
-  }
-
   /* ---------- Банк призовых ---------- */
   function prizeVisible() { return !!(SET && SET.configured && SET.prize.enabled); }
   var PRIZE_SHOWN = -1;
@@ -995,7 +948,6 @@
     initChip();
     initTeamDialog();
     initBracketExpand();
-    initDust();
     initStreamPlayer();
     var toggle = document.getElementById('streamToggle');
     if (toggle) {
