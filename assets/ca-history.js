@@ -326,9 +326,9 @@
 
     if (figures) {
       var html = '';
-      html += figure(at.tournaments, 'турниров в архиве');
-      html += figure(at.matches, 'матчей сыграно');
-      html += figure(at.teams.length, 'команд за историю');
+      html += figure(at.tournaments, plural(at.tournaments, 'турнир', 'турнира', 'турниров') + ' в архиве');
+      html += figure(at.matches, plural(at.matches, 'матч сыгран', 'матча сыграно', 'матчей сыграно'));
+      html += figure(at.teams.length, plural(at.teams.length, 'команда', 'команды', 'команд') + ' за историю');
       html += figure(liveChamp ? liveChamp.name : (latestChamp ? latestChamp.name : '—'), liveChamp ? 'чемпион текущего сезона' : 'действующий чемпион', true);
       figures.innerHTML = html;
     }
