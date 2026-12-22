@@ -24,32 +24,22 @@
 
 <link rel="preload" href="/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=359bf3c">
+<link rel="stylesheet" href="/site.css?v=c6f2db9">
 
 <style>
 /* ==========================================================
    РЕГЛАМЕНТ
    ========================================================== */
 .page-hero { position: relative; padding: calc(var(--head-h) + 84px) 0 48px; overflow: hidden; }
-.page-hero::before {
-  content: ''; position: absolute; inset: 0;
-  background: url('/img/hero.webp') 78% 26% / cover no-repeat; opacity: .38;
-}
-.page-hero::after {
-  content: ''; position: absolute; inset: 0;
-  background:
-    linear-gradient(90deg, var(--bg) 6%, rgba(8,9,12,.6) 60%, rgba(8,9,12,.88) 100%),
-    linear-gradient(0deg, var(--bg) 0%, rgba(8,9,12,0) 64%);
-}
 .page-hero .wrap { position: relative; z-index: 1; }
 .page-hero h1 {
-  font-family: var(--display); font-weight: 300;
-  font-size: clamp(32px, 4.8vw, 60px); line-height: 1.06; letter-spacing: -.025em; margin-bottom: 18px;
+  font-family: var(--display); font-weight: 400;
+  font-size: clamp(32px, 4.8vw, 56px); line-height: 1.06; letter-spacing: -.025em; margin-bottom: 18px;
 }
 .page-hero .lead { max-width: 56ch; }
 .page-hero .facts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
 
-.toc { position: sticky; top: var(--head-h); z-index: 40; padding: 12px 0; background: linear-gradient(180deg, var(--bg) 62%, rgba(8,9,12,0)); }
+.toc { position: sticky; top: var(--head-h); z-index: 40; padding: 12px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
 .toc-in { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .toc-in::-webkit-scrollbar { display: none; }
 .toc a {
@@ -59,20 +49,18 @@
   display: inline-flex; align-items: center; gap: 9px;
   transition: color .2s, background .2s, border-color .2s;
 }
-.toc a i { font-style: normal; font-family: var(--display); font-weight: 300; font-size: 11px; color: var(--text-3); }
 .toc a:hover { color: var(--text); border-color: var(--line-3); }
 .toc a.active, .toc a[aria-current="true"] { background: var(--text); color: #0b0c0e; border-color: var(--text); }
-.toc a.active i { color: #55575c; }
 
 .rules { padding: 20px 0 96px; }
 .rule {
-  display: grid; grid-template-columns: 84px minmax(0, 300px) 1fr; gap: 12px 40px;
+  display: grid; grid-template-columns: 48px minmax(0, 300px) 1fr; gap: 12px 40px;
   padding: 44px 0; border-top: 1px solid var(--line);
 }
 .rule:last-of-type { border-bottom: 1px solid var(--line); }
 .rule .n {
-  font-family: var(--display); font-weight: 200; font-size: 34px; line-height: 1;
-  color: var(--text-3); font-variant-numeric: tabular-nums;
+  font-family: var(--display); font-weight: 400; font-size: 15px; line-height: 1.6;
+  color: var(--gold); font-variant-numeric: tabular-nums;
 }
 .rule h2 { font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.25; }
 .rule .body p { color: var(--text); margin-bottom: 14px; max-width: 62ch; }
@@ -96,7 +84,6 @@
 @media (max-width: 820px) {
   .page-hero { padding-top: calc(var(--head-h) + 52px); }
   .rule { grid-template-columns: 1fr; gap: 10px; padding: 32px 0; }
-  .rule .n { font-size: 26px; }
   .contacts-card { grid-template-columns: 1fr; padding: 26px 22px; }
 }
 </style>
@@ -124,12 +111,12 @@
 </header>
 
 <nav class="menu" id="menuPanel" aria-label="Меню" aria-hidden="true">
-  <a href="/"><i>01</i>Главная</a>
-  <a href="/#bracket"><i>02</i>Сетка</a>
-  <a href="/#teams"><i>03</i>Участники</a>
-  <a href="/schedule.html"><i>04</i>Расписание</a>
-  <a href="/history.html"><i>05</i>История</a>
-  <a href="/rules.html"><i>06</i>Правила</a>
+  <a href="/">Главная</a>
+  <a href="/#bracket">Сетка</a>
+  <a href="/#teams">Участники</a>
+  <a href="/schedule.html">Расписание</a>
+  <a href="/history.html">История</a>
+  <a href="/rules.html">Правила</a>
   <div class="menu-foot">
     <a class="btn btn-ghost" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
     <a class="btn btn-ghost" href="https://t.me/compassarenaa" target="_blank" rel="noopener">Telegram</a>
@@ -139,11 +126,10 @@
 <main id="main">
   <section class="page-hero arena">
     <div class="wrap">
-      <p class="kicker">Регламент · Dota 2 и CS2 · Bo3</p>
+      <p class="kicker">Регламент · <span data-site-game="name">Dota 2 и CS2</span> · Bo3</p>
       <h1>Правила турнира</h1>
       <p class="lead">Регистрация команд и игроков идёт через Telegram-бота. Compass Arena — серии до двух побед, все матчи в прямом эфире. Регламент дополняется: если вопроса нет ниже — напишите организаторам, ответ попадёт и в этот документ.</p>
       <div class="facts">
-        <span class="st st-gold"><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg>6 команд</span>
         <span class="st st-done"><svg class="ic" aria-hidden="true"><use href="#i-swords"></use></svg>Bo3, до двух побед</span>
         <span class="st"><svg class="ic" aria-hidden="true"><use href="#i-telegram"></use></svg>Регистрация в боте</span>
         <span class="st"><svg class="ic" aria-hidden="true"><use href="#i-tv"></use></svg>Все матчи в эфире</span>
@@ -154,12 +140,12 @@
 
   <nav class="toc" aria-label="Оглавление регламента">
     <div class="wrap toc-in" id="toc">
-      <a href="#r1"><i>01</i>Регистрация и чек-ин</a>
-      <a href="#r2"><i>02</i>Неявка</a>
-      <a href="#r3"><i>03</i>Формат матчей</a>
-      <a href="#r4"><i>04</i>Спорные ситуации</a>
-      <a href="#r5"><i>05</i>Трансляция</a>
-      <a href="#contacts"><i>@</i>Контакты</a>
+      <a href="#r1">Регистрация и чек-ин</a>
+      <a href="#r2">Неявка</a>
+      <a href="#r3">Формат матчей</a>
+      <a href="#r4">Спорные ситуации</a>
+      <a href="#r5">Трансляция</a>
+      <a href="#contacts">Контакты</a>
     </div>
   </nav>
 
@@ -203,7 +189,7 @@
         <div class="body">
           <p>Все матчи, включая гранд-финал, проходят по формату Bo3 (до двух побед).</p>
           <ul>
-            <li>Пик/бан карт — стандартный для турнирного режима Dota 2.</li>
+            <li>Пик/бан карт — стандартный для турнирного режима <span data-site-game="name">Dota 2</span>.</li>
             <li>Настройки лобби (регион сервера, режим) сообщаются организатором перед матчем.</li>
             <li>Расписание матчей и счёт серий публикуются на странице <a href="/schedule.html">расписания</a>.</li>
           </ul>
@@ -262,7 +248,7 @@
           <img src="/img/mark.webp" width="34" height="34" alt="" loading="lazy">
           <b>Compass <i>Arena</i></b>
         </div>
-        <p class="foot-about">Организация турниров по Dota 2. Первый сезон — шесть команд и один трофей.</p>
+        <p class="foot-about">Организация турниров по <span data-site-game="name">Dota 2</span>.</p>
       </div>
       <div class="foot-col">
         <h4>Турнир</h4>
@@ -285,7 +271,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© <span id="year">2026</span> Compass Arena · Dota 2 — товарные знаки принадлежат Valve Corporation</span>
+      <span data-site-game="legal">© <span id="year">2026</span> Compass Arena · Dota 2 — товарные знаки принадлежат Valve Corporation</span>
       <span><a href="/schedule.html">Расписание</a> · <a href="/history.html">История</a></span>
     </div>
   </div>
@@ -295,7 +281,9 @@
   <svg class="ic" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
 </button>
 
-<script src="/assets/ca-ui.js?v=359bf3c" defer></script>
-<script src="/assets/ca-rules.js?v=359bf3c" defer></script>
+<script src="/assets/ca-games.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-data.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-ui.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-rules.js?v=c6f2db9" defer></script>
 </body>
 </html>

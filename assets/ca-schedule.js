@@ -201,7 +201,7 @@
       var label = g.items.length + ' ' + D.plural(g.items.length, 'матч', 'матча', 'матчей');
       return '<section class="day">' +
         '<h2 class="day-title">' + D.esc(title) + '<small>' + label + '</small></h2>' +
-        V.scheduleRows(null, g.items, { date: false, games: true }) +
+        V.scheduleRows(null, g.items, { date: false, games: !LOCKED }) +
         '</section>';
     }).join('');
   }

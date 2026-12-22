@@ -24,7 +24,7 @@
 
 <link rel="preload" href="/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=359bf3c">
+<link rel="stylesheet" href="/site.css?v=c6f2db9">
 <style>
 /* ==========================================================
    АРХИВ ОРГАНИЗАЦИИ
@@ -33,15 +33,15 @@
 
 /* ---------- Первый экран ---------- */
 .h-hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; min-height: clamp(560px, 92svh, 900px); }
+.h-hero.no-photo { min-height: 0; }
+.h-hero.no-photo .h-hero-media, .h-hero.no-photo .h-hero-shade { display: none; }
 .h-hero-media { position: absolute; inset: 0; }
-.h-hero-media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; transform: scale(1.06); transition: transform 5.5s var(--ease-out); }
-.h-hero.in .h-hero-media img { transform: scale(1); }
+.h-hero-media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
 .h-hero-shade { position: absolute; inset: 0; pointer-events: none; background:
     linear-gradient(180deg, rgba(8,9,12,.72) 0%, rgba(8,9,12,.16) 30%, rgba(8,9,12,.55) 72%, var(--bg) 100%),
     linear-gradient(100deg, rgba(8,9,12,.78) 0%, rgba(8,9,12,.24) 52%, rgba(8,9,12,0) 100%); }
 .h-hero-body { position: relative; z-index: 1; padding-top: calc(var(--head-h) + 60px); padding-bottom: 54px; }
 .h-hero-kicker { display: inline-flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--text-2); margin-bottom: 22px; }
-.h-hero-kicker::before { content: ''; width: 34px; height: 1px; background: var(--gold); flex: none; }
 .h-hero h1 { font-family: var(--display); font-weight: 300; font-size: clamp(32px, 5.4vw, 74px); line-height: 1.02; letter-spacing: -.03em; max-width: 15em; }
 .h-hero h1 em { font-style: normal; color: var(--gold-hi); }
 .h-hero .h-sub { margin-top: 22px; color: var(--text-2); font-size: clamp(15px, 1.25vw, 17.5px); max-width: 46em; }
@@ -50,12 +50,9 @@
 .h-figure b { display: block; font-family: var(--display); font-weight: 200; font-size: clamp(26px, 3.2vw, 42px); line-height: 1; color: var(--gold-hi); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .h-figure span { display: block; font-size: 12.5px; color: var(--text-3); margin-top: 10px; }
 .h-figure.plain b { color: var(--text); font-size: clamp(18px, 2.1vw, 26px); }
-.h-hero-foot { display: flex; align-items: center; gap: 18px; margin-top: 30px; color: var(--text-3); font-size: 12.5px; }
-.h-hero-foot .ic { font-size: 14px; color: var(--gold); animation: h-bob 2.4s ease-in-out infinite; }
-@keyframes h-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 
 /* ---------- Навигация по главам ---------- */
-.h-nav { position: sticky; top: var(--head-h); z-index: 40; padding-top: 12px; padding-bottom: 12px; background: linear-gradient(180deg, var(--bg) 62%, rgba(8,9,12,0)); }
+.h-nav { position: sticky; top: var(--head-h); z-index: 40; padding-top: 12px; padding-bottom: 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .h-nav[hidden] { display: none; }
 .h-nav-inner { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .h-nav-inner::-webkit-scrollbar { display: none; }
@@ -86,15 +83,15 @@
 .now-when { color: var(--text-3); font-size: 13px; }
 .now-line { display: flex; justify-content: space-between; gap: 14px; font-size: 13.5px; color: var(--text-2); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
 .now-bar { height: 1px; background: var(--line-2); position: relative; margin-bottom: 30px; }
-.now-bar i { position: absolute; left: 0; top: -1px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); }
+.now-bar i { position: absolute; left: 0; top: -1px; height: 3px; border-radius: 2px; background: var(--gold); }
 .now-roster { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
 .now-team { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 13.5px; background: var(--raise); }
 .now-team.is-champ { border-color: rgba(var(--gold-rgb),.5); color: var(--gold-hi); }
 .now-team .ic { font-size: 14px; }
 .now-cta { display: flex; gap: 10px; flex-wrap: wrap; }
-.now-side { display: grid; gap: 12px; }
-.now-card { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--raise); padding: 16px 18px; }
-.now-card .k { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
+.now-side { display: grid; border-bottom: 1px solid var(--line); }
+.now-card { border-top: 1px solid var(--line); padding: 14px 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.now-card .k { font-size: 13px; color: var(--text-3); }
 .now-card .v { font-family: var(--display); font-weight: 400; font-size: clamp(17px, 2vw, 22px); line-height: 1.2; overflow-wrap: anywhere; }
 .now-card .v.gold { color: var(--gold-hi); }
 .now-empty { border: 1px dashed var(--line-2); border-radius: var(--r-lg); padding: 30px; color: var(--text-2); }
@@ -145,7 +142,7 @@
 .ch-end .rule { height: 1px; background: var(--line); }
 
 /* ---------- Разделение турниров ---------- */
-.ch.is-alt { background: linear-gradient(180deg, rgba(255,255,255,.016), rgba(255,255,255,0) 34%); }
+.ch.is-alt { background: transparent; }
 .ch.is-alt::before {
   content: ''; position: absolute; inset: 0 0 auto 0; height: 1px;
   background: linear-gradient(90deg, transparent, var(--line-2) 22%, var(--line-2) 78%, transparent);
@@ -153,8 +150,8 @@
 .ch-divider { position: relative; padding: 40px 0 6px; }
 .ch-divider .orn { margin-bottom: 14px; }
 .ch-divider-meta {
-  text-align: center; font-size: 12px; letter-spacing: .09em;
-  text-transform: uppercase; color: var(--text-3);
+  text-align: center; font-size: 13px;
+  color: var(--text-3);
 }
 .ch-end-meta {
   margin-top: 14px; display: flex; justify-content: space-between;
@@ -252,12 +249,12 @@
 </header>
 
 <nav class="menu" id="menuPanel" aria-label="Меню" aria-hidden="true">
-  <a href="/"><i>01</i>Главная</a>
-  <a href="/#bracket"><i>02</i>Сетка</a>
-  <a href="/#teams"><i>03</i>Участники</a>
-  <a href="/schedule.html"><i>04</i>Расписание</a>
-  <a href="/history.html"><i>05</i>История</a>
-  <a href="/rules.html"><i>06</i>Правила</a>
+  <a href="/">Главная</a>
+  <a href="/#bracket">Сетка</a>
+  <a href="/#teams">Участники</a>
+  <a href="/schedule.html">Расписание</a>
+  <a href="/history.html">История</a>
+  <a href="/rules.html">Правила</a>
   <div class="menu-foot">
     <a class="btn btn-ghost" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
     <a class="btn btn-ghost" href="https://t.me/compassarenaa" target="_blank" rel="noopener">Telegram</a>
@@ -267,17 +264,16 @@
 <main id="main">
 
   <!-- ============ ПЕРВЫЙ ЭКРАН ============ -->
-  <section class="h-hero arena" id="hero">
+  <section class="h-hero no-photo" id="hero">
     <div class="h-hero-media">
-      <img id="heroImg" src="/img/hero.webp" alt="Тёмная арена турнира Compass Arena" decoding="async">
+      <img id="heroImg" alt="" decoding="async">
     </div>
     <div class="h-hero-shade"></div>
     <div class="wrap h-hero-body">
-      <p class="h-hero-kicker" id="heroKicker">Архив организации · Dota 2</p>
+      <p class="h-hero-kicker" id="heroKicker">Архив организации</p>
       <h1 id="heroTitle">История Compass Arena</h1>
       <p class="h-sub" id="heroSub">Все главы организации: чемпионы, финалисты, ключевые серии и кадры с трансляций.</p>
       <div class="h-figures" id="heroFigures"></div>
-      <div class="h-hero-foot"><span>Листайте — хроника идёт по главам</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div>
     </div>
   </section>
 
@@ -300,7 +296,7 @@
           <img src="/img/mark.webp" width="34" height="34" alt="" loading="lazy">
           <b>Compass <i>Arena</i></b>
         </div>
-        <p class="foot-about">Организация турниров по Dota 2. История сезонов, чемпионы и хроники матчей — здесь.</p>
+        <p class="foot-about">Организация турниров по <span data-site-game="name">Dota 2</span>. История сезонов, чемпионы и хроники матчей.</p>
       </div>
       <div class="foot-col">
         <h4>Турнир</h4>
@@ -323,7 +319,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© <span id="year">2026</span> Compass Arena · Dota 2 — товарные знаки принадлежат Valve Corporation</span>
+      <span data-site-game="legal">© <span id="year">2026</span> Compass Arena · Dota 2 — товарные знаки принадлежат Valve Corporation</span>
       <span><a href="/rules.html">Регламент</a> · <a href="/schedule.html">Расписание</a></span>
     </div>
   </div>
@@ -343,10 +339,10 @@
 
 <button class="to-top" id="toTop" aria-label="Наверх"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"></use></svg></button>
 
-<script src="/assets/ca-games.js?v=359bf3c" defer></script>
-<script src="/assets/ca-data.js?v=359bf3c" defer></script>
-<script src="/assets/ca-ui.js?v=359bf3c" defer></script>
-<script src="/assets/ca-views.js?v=359bf3c" defer></script>
-<script src="/assets/ca-history.js?v=359bf3c" defer></script>
+<script src="/assets/ca-games.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-data.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-ui.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-views.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-history.js?v=c6f2db9" defer></script>
 </body>
 </html>

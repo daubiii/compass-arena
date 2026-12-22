@@ -294,9 +294,25 @@
     toggleMenu(false);
 
     observeReveals();
+    applySiteGame();
   }
 
   function contentReady(fn) { ready(fn); }
+
+  /** Тема и название активной дисциплины для страниц, где игру не выбирают (правила, архив, 404, подвал) */
+  function applySiteGame() {
+    var G = CA.games, Dt = CA.data;
+    if (!G || !Dt || !Dt.loadSettings) return;
+    Dt.loadSettings().then(function (st) {
+      if (!st || !st.configured) return;
+      var g = G.get(st.current);
+      G.applyTheme(g.id);
+      $$('[data-site-game="name"]').forEach(function (el) { el.textContent = g.name; });
+      $$('[data-site-game="legal"]').forEach(function (el) {
+        el.textContent = '© ' + new Date().getFullYear() + ' Compass Arena · ' + g.name + ' — товарные знаки принадлежат ' + g.owner;
+      });
+    });
+  }
 
   CA.ui = {
     icon: icon,

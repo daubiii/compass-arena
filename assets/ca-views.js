@@ -54,12 +54,13 @@
       '</div>';
   }
 
-  function tagHtml(m) {
+  /* Подпись раунда уже стоит в строке: когда она единственная, второй раз её не повторяем */
+  function tagHtml(m, opts) {
     if (m.state === 'live') return '<span class="st st-live"><span class="dot-live"></span>В эфире</span>';
     if (m.isNext) return '<span class="st st-next">' + ic('clock') + 'Следующий</span>';
     if (m.winner) return '<span class="st st-done">' + ic('check') + 'Сыгран</span>';
     if (!m.bothKnown) return '<span class="st st-flag">Ждём команды</span>';
-    return '<span class="st">' + esc(D.stageLabel(m)) + '</span>';
+    return opts && opts.stage === false ? '<span class="st">' + esc(D.stageLabel(m)) + '</span>' : '';
   }
 
   /* Значок игры в строке общего расписания (цвет — акцент дисциплины) */
@@ -87,7 +88,7 @@
       '<div class="s-side">' +
         (opts.games ? gameTag(m) : '') +
         (opts.stage === false ? '' : '<span class="s-tag' + (m.bracket === 'grand' ? ' grand' : '') + '">' + esc(D.stageLabel(m)) + '</span>') +
-        tagHtml(m) + actions(D0, m, opts) +
+        tagHtml(m, opts) + actions(D0, m, opts) +
       '</div></div>';
   }
 
@@ -157,10 +158,8 @@
     var champ = null;
     for (var i = 0; i < teams.length; i++) if (teams[i] && teams[i].id === h.championId) champ = teams[i];
     var id = 'ch-' + (h.id || index);
-    var no = String(index + 1).padStart(2, '0');
     return '<a class="season-card reveal" href="/history.html#' + esc(id) + '">' +
-      '<span class="no">' + no + '</span>' +
-      '<span><span class="nm">' + esc(h.name || 'Compass Arena') + '</span>' +
+      '<span><span class="sc-nm">' + esc(h.name || 'Compass Arena') + '</span>' +
       '<span class="meta">' + esc(h.date || '') + (champ ? ' · чемпион: <span class="champ">' + esc(champ.name) + '</span>' : '') + '</span></span>' +
       '<span class="go">' + ic('chevron-right') + '</span>' +
       '</a>';

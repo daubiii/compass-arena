@@ -298,16 +298,17 @@
     var latestChamp = latest ? byId(latest.teams, latest.championId) : null;
     var liveChamp = d.champion;
 
-    if (img) {
-      img.src = photo ? photo.url : '/img/hero.webp';
-      img.alt = photo
-        ? (photo.caption || 'Кадр с турнира ' + (photo.tournament || 'Compass Arena'))
-        : 'Тёмная арена турнира Compass Arena';
+    /* Фон первого экрана — только настоящий кадр с турнира; без фото экран остаётся чистым */
+    var hero = document.getElementById('hero');
+    if (hero) hero.classList.toggle('no-photo', !photo);
+    if (img && photo) {
+      img.src = photo.url;
+      img.alt = photo.caption || 'Кадр с турнира ' + (photo.tournament || 'Compass Arena');
     }
     if (kicker) {
       kicker.textContent = at.tournaments
         ? 'Архив организации · ' + at.tournaments + ' ' + plural(at.tournaments, 'турнир', 'турнира', 'турниров') + ' в истории'
-        : 'Архив организации · Dota 2';
+        : 'Архив организации';
     }
     if (sub) {
       var text;
@@ -541,7 +542,9 @@
     var grand = grandOf(list);
     var score = scoreOf(grand);
     var date = dateText(item);
-    var tag = item.game ? String(item.game) : 'Dota 2';
+    /* в записях архива лежит код дисциплины (dota2, csgo): зрителю показываем название */
+    var known = global.CA.games && global.CA.games.list.filter(function (x) { return x.id === item.game; })[0];
+    var tag = known ? known.name : (item.game ? String(item.game) : 'Dota 2');
 
     /* Чемпион: имя, финал, состав списком */
     var champBlock;

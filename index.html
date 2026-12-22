@@ -31,7 +31,7 @@
 <link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="/img/hero.webp" media="(min-width: 821px)" fetchpriority="high">
 <link rel="preload" as="image" href="/img/hero-m.webp" media="(max-width: 820px)" fetchpriority="high">
-<link rel="stylesheet" href="/site.css?v=359bf3c">
+<link rel="stylesheet" href="/site.css?v=c6f2db9">
 
 <script type="application/ld+json">
 {
@@ -40,7 +40,7 @@
   "name": "Compass Arena",
   "url": "https://compassarena.ru/",
   "logo": "https://compassarena.ru/favicon.png",
-  "description": "Организация турниров по Dota 2.",
+  "description": "Организация киберспортивных турниров.",
   "sameAs": [
     "https://www.twitch.tv/compassarena",
     "https://t.me/compassarenaa"
@@ -72,7 +72,6 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   display: inline-flex; align-items: center; gap: 12px;
   font-size: 13.5px; color: var(--text-2); margin-bottom: 22px;
 }
-.hero-kicker::before { content: ''; width: 34px; height: 1px; background: var(--gold); flex: none; }
 .hero h1 { font-family: var(--display); font-weight: 300; font-size: clamp(29px, 4.1vw, 60px); line-height: 1.07; letter-spacing: -.025em; max-width: 15em; }
 .hero h1 em { font-style: normal; color: var(--gold-hi); }
 .hero .lede { margin-top: 24px; color: var(--text-2); font-size: clamp(15px, 1.25vw, 17.5px); max-width: 34em; }
@@ -99,9 +98,6 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
 .cd-next .k { color: var(--text-3); margin-right: 4px; }
 .cd-next b { color: var(--text); font-weight: 500; }
 .cd-next .t { color: var(--gold-hi); white-space: nowrap; }
-.cd-track { grid-column: 1 / -1; height: 1px; background: var(--line); position: relative; margin-top: 6px; }
-.cd-track i { position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold); border-radius: 2px; transition: width 1s linear; }
-.cd-caption { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
 /* Следующий матч / итог финала */
 .nm-inner, .nm {
@@ -150,7 +146,7 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   background: var(--card);
   transition: border-color .25s, transform .3s var(--ease), box-shadow .3s;
 }
-.team-card:hover { border-color: rgba(var(--gold-rgb),.42); transform: translateY(-3px); box-shadow: 0 20px 40px -26px rgba(0,0,0,.9); }
+.team-card:hover { border-color: rgba(var(--gold-rgb),.42); }
 .tc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tc-logo {
   width: 52px; height: 52px; border-radius: var(--r-md); flex: none;
@@ -168,7 +164,6 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   grid-column: 1 / -1;
   display: grid; grid-template-columns: auto 1fr auto; gap: 20px 24px; align-items: center;
   padding: 26px 28px; border: 1px dashed var(--line-2); border-radius: var(--r-lg);
-  background: linear-gradient(180deg, rgba(var(--gold-rgb),.05), transparent 70%);
 }
 .teams-empty .te-ic {
   width: 54px; height: 54px; border-radius: 16px; flex: none;
@@ -247,13 +242,13 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
 </header>
 
 <nav class="menu" id="menuPanel" aria-label="Меню" aria-hidden="true">
-  <a href="/"><i>01</i>Главная</a>
-  <a href="#bracket"><i>02</i>Сетка</a>
-  <a href="#prize" id="menuPrize" hidden><i>★</i>Призовые</a>
-  <a href="#teams"><i>03</i>Участники</a>
-  <a href="/schedule.html"><i>04</i>Расписание</a>
-  <a href="/history.html"><i>05</i>История</a>
-  <a href="/rules.html"><i>06</i>Правила</a>
+  <a href="/">Главная</a>
+  <a href="#bracket">Сетка</a>
+  <a href="#prize" id="menuPrize" hidden>Призовые</a>
+  <a href="#teams">Участники</a>
+  <a href="/schedule.html">Расписание</a>
+  <a href="/history.html">История</a>
+  <a href="/rules.html">Правила</a>
   <div class="menu-foot">
     <a class="btn btn-ghost" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
     <a class="btn btn-ghost" href="https://t.me/compassarenaa" target="_blank" rel="noopener">Telegram</a>
@@ -278,9 +273,9 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   <div class="hero-shade"></div>
 
   <div class="wrap hero-body">
-    <p class="hero-kicker" id="heroKicker">Турнир по Dota 2 · первый сезон</p>
-    <h1 id="heroTitle">Здесь сражаются<br>не ради участия —<br><em>здесь доказывают</em></h1>
-    <p class="lede" id="heroLede">Один шанс, полная концентрация и один трофей на всех. Первый турнир организации Compass Arena.</p>
+    <p class="hero-kicker" id="heroKicker">Compass Arena</p>
+    <h1 id="heroTitle">Турнир по Dota 2<br><em>скоро старт</em></h1>
+    <p class="lede" id="heroLede">Bo3, серии до двух побед. Матчи идут в эфире на Twitch.</p>
     <div class="hero-cta" id="heroCta">
       <a class="btn btn-gold btn-lg" href="#bracket">Турнирная сетка</a>
       <a class="btn btn-ghost btn-lg" href="#teams">Участники</a>
@@ -294,24 +289,18 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
 <section class="prize" id="prize" aria-labelledby="prizeTitle" hidden>
   <div class="wrap prize-body">
     <p class="kicker prize-kicker" id="prizeKicker"></p>
-    <h2 class="prize-title" id="prizeTitle">Банк призовых <em>растёт с&nbsp;каждой командой</em></h2>
-    <div class="prize-rule" id="prizeRule"></div>
+    <h2 class="prize-title" id="prizeTitle">Призовой фонд</h2>
+    <p class="prize-rule" id="prizeRule"></p>
 
     <div class="prize-bank" aria-live="polite">
-      <small>Сейчас в банке</small>
+      <small>Сейчас в фонде</small>
       <b class="prize-amount" id="prizeAmount">0&nbsp;₽</b>
       <div class="prize-meter"><i id="prizeFill"></i></div>
       <div class="prize-count" id="prizeCount"></div>
     </div>
 
-    <ol class="prize-how">
-      <li><b>1</b><span>Регистрируете команду в боте Telegram</span></li>
-      <li><b>2</b><span>Оплачиваете участие и присылаете подтверждение</span></li>
-      <li><b>3</b><span>Модератор проверяет заявку — команда попадает в сетку, а банк растёт автоматически</span></li>
-    </ol>
-
     <p class="prize-note" id="prizeNote"></p>
-    <p class="prize-sum">Сумма обновляется сама — по составу турнирной сетки.</p>
+    <p class="prize-sum">Чтобы попасть в сетку, подайте заявку в <a class="text-link" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">боте регистрации</a>. После проверки организаторами команда появится в списке, а сумма пересчитается сама.</p>
   </div>
 </section>
 
@@ -367,7 +356,7 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <p class="kicker" id="bracketKicker">Bo3 · шесть команд · без нижней сетки</p>
+        <p class="kicker" id="bracketKicker">Bo3 · без нижней сетки</p>
         <h2 class="h2">Турнирная сетка</h2>
       </div>
       <p class="sec-copy" id="bracketCopy"></p>
@@ -389,9 +378,8 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
       <span class="bracket-hint">Сетку можно листать вбок</span>
     </div>
 
-    <p class="footnote reveal" id="phaseNote">Даты и время матчей — по Москве (МСК).</p>
+    <p class="footnote reveal" id="phaseNote" hidden></p>
   </div>
-  <div class="arena-emblem" id="arenaEmblem" aria-hidden="true"></div>
 </section>
 
 <!-- ============ ВЫБЫВШИЕ ============ -->
@@ -409,7 +397,6 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <p class="kicker" id="teamsKicker">Составы и статистика</p>
         <h2 class="h2" id="teamsTitle">Участники</h2>
       </div>
       <p class="sec-copy" id="teamsCopy">Нажмите на команду, чтобы увидеть состав и её путь по сетке.</p>
@@ -439,7 +426,6 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
   <div class="wrap">
     <div class="archive-head">
       <div>
-        <p class="kicker">Прошлые турниры организации</p>
         <h2 class="h2">Архив</h2>
       </div>
       <a class="text-link" href="/history.html">Вся история</a>
@@ -560,13 +546,13 @@ body[data-phase="live"] .hero, body[data-phase="post"] .hero { min-height: clamp
 </button>
 
 <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
-<script src="/assets/ca-games.js?v=359bf3c" defer></script>
-<script src="/assets/ca-data.js?v=359bf3c" defer></script>
-<script src="/assets/ca-bracket-engine.js?v=359bf3c" defer></script>
-<script src="/assets/ca-ui.js?v=359bf3c" defer></script>
-<script src="/assets/ca-views.js?v=359bf3c" defer></script>
-<script src="/assets/ca-bracket.js?v=359bf3c" defer></script>
-<script src="/assets/ca-bracket-viewer.js?v=359bf3c" defer></script>
-<script src="/assets/ca-home.js?v=359bf3c" defer></script>
+<script src="/assets/ca-games.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-data.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-bracket-engine.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-ui.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-views.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-bracket.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-bracket-viewer.js?v=c6f2db9" defer></script>
+<script src="/assets/ca-home.js?v=c6f2db9" defer></script>
 </body>
 </html>

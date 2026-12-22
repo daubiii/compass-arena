@@ -43,8 +43,8 @@
     if (d.phase === 'post') {
       var champ = d.champion;
       kicker.innerHTML = ic('trophy') + ' Турнир завершён';
-      title.innerHTML = champ ? (esc(champ.name) + ' забирает<br><em>первый трофей</em>') : 'Турнир завершён';
-      lede.textContent = 'Финал сыгран. Ниже — итоги, сетка и хроника турнира. Следующий сезон Compass Arena уже готовится.';
+      title.innerHTML = champ ? (esc(champ.name) + '<br><em>чемпион' + (seasonText() ? ' ' + esc(seasonText()) : '') + '</em>') : 'Турнир завершён';
+      lede.textContent = 'Финал сыгран. Ниже итоги, сетка и хроника матчей.';
       cta.innerHTML =
         '<a class="btn btn-gold btn-lg" href="#bracket">' + ic('bracket') + 'Сетка и итоги</a>' +
         '<a class="btn btn-ghost btn-lg" href="#next-season">' + ic('flag') + 'Следующий сезон</a>';
@@ -56,11 +56,11 @@
         '<a class="btn btn-live btn-lg" href="#stream">' + ic('live') + 'Смотреть эфир</a>' +
         '<a class="btn btn-ghost btn-lg" href="#bracket">' + ic('bracket') + 'Турнирная сетка</a>';
     } else {
-      kicker.innerHTML = d.empty ? ('Турнир по ' + esc(gm().name) + ' · ' + (seasonText() ? esc(seasonText()) + ' · скоро' : 'скоро'))
-        : ('Турнир по ' + esc(gm().name) + ' · ' + esc(seasonText() || 'первый сезон'));
-      title.innerHTML = 'Здесь сражаются<br>не ради участия —<br><em>здесь доказывают</em>';
-      lede.textContent = 'Один шанс, полная концентрация и один трофей на всех. ' +
-        (seasonText() ? seasonText() + ' организации Compass Arena.' : 'Первый турнир организации Compass Arena.');
+      kicker.textContent = 'Compass Arena' + (seasonText() ? ' · ' + seasonText() : '');
+      title.innerHTML = 'Турнир по ' + esc(gm().name) + '<br><em>' +
+        (!d.empty && d.tournamentStart ? 'старт ' + esc(D.whenDate(d.tournamentStart, { day: 'numeric', month: 'long' })) : 'скоро старт') + '</em>';
+      lede.textContent = (d.empty ? 'Регистрация откроется в боте, следите за анонсами в Telegram.'
+        : gm().matchFormat + ', серии до двух побед. Матчи идут в эфире на Twitch.');
       cta.innerHTML =
         '<a class="btn btn-gold btn-lg" href="#bracket">' + ic('bracket') + 'Турнирная сетка</a>' +
         (prizeVisible() ? '<a class="btn btn-ghost btn-lg" href="#prize">' + ic('trophy') + 'Призовой фонд</a>' : '<a class="btn btn-ghost btn-lg" href="#teams">' + ic('users') + 'Участники</a>');
@@ -110,7 +110,7 @@
     /* pre: отсчёт до старта */
     box.innerHTML = '<div class="cd">' +
       '<div class="cd-inner">' +
-        '<div class="cd-label">До старта · ' + esc(gm().name) + (seasonText() ? ' · ' + esc(seasonText()) : '') + '<b id="cdDate">' + esc(D.fmtDateTime(d.tournamentStart)) + '</b></div>' +
+        '<div class="cd-label">До старта<b id="cdDate">' + esc(D.fmtDateTime(d.tournamentStart)) + '</b></div>' +
         '<div class="cd-nums">' +
           '<div class="cd-num"><b id="cdDays">--</b><small>дней</small></div>' +
           '<div class="cd-num"><b id="cdHours">--</b><small>часов</small></div>' +
@@ -119,8 +119,6 @@
         '</div>' +
         '<div class="cd-announce" id="cdAnnounce"></div>' +
         '<div class="cd-next">' + firstMatchLine(d) + '</div>' +
-        '<div class="cd-track"><i id="cdFill" style="width:' + percent.toFixed(1) + '%"></i></div>' +
-        '<div class="cd-caption"><span>Старт проекта</span><span id="cdPercent">' + percent.toFixed(0) + '%</span><span>Турнир</span></div>' +
       '</div></div>';
     U.setProgress(percent / 100);
     tickCountdown();
@@ -131,7 +129,8 @@
     if (!m) return '';
     var a = D.slotLabel(m, 1).text, b = D.slotLabel(m, 2).text;
     return '<span class="k">Первый матч</span><b>' + esc(a) + '</b> против <b>' + esc(b) + '</b>' +
-      (m.scheduled ? '<span class="t">' + esc(D.fmtDateTime(m.scheduled)) + '</span>' : '<span class="t">время уточняется</span>');
+      (!m.scheduled ? '<span class="t">время уточняется</span>'
+        : (m.scheduled === d.tournamentStart ? '' : '<span class="t">' + esc(D.fmtDateTime(m.scheduled)) + '</span>'));
   }
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -599,8 +598,8 @@
     grid.innerHTML = teams.map(function (t) {
       var rec = d.stats.records[t.id] || { wins: 0, losses: 0, played: 0 };
       var logo = t.logo
-        ? '<img src="' + esc(t.logo) + '" alt="Логотип ' + esc(t.name) + '" width="52" height="52" loading="lazy">'
-        : '<span class="ph">' + esc(D.initials(t.name)) + '</span>';
+        ? '<span class="tc-logo"><img src="' + esc(t.logo) + '" alt="Логотип ' + esc(t.name) + '" width="52" height="52" loading="lazy"></span>'
+        : '';
       var solo = !!(G && G.get(GAME).solo);
       var players = solo ? '' : (t.players.length
         ? t.players.map(function (p) { return esc(p.nick || '—'); }).join(' · ')
@@ -610,7 +609,7 @@
       else if (d.runnerUp && d.runnerUp.id === t.id) mark = '<span class="st st-done">Серебро</span>';
       else if (rec.out) mark = '<span class="st st-flag">' + (solo ? 'Выбыл' : 'Выбыла') + ' в M' + rec.out + '</span>';
       return '<button class="team-card reveal" data-team="' + t.id + '" type="button">' +
-        '<span class="tc-top"><span class="tc-logo">' + logo + '</span>' + mark + '</span>' +
+        (logo || mark ? '<span class="tc-top">' + logo + mark + '</span>' : '') +
         '<span class="tc-name">' + esc(t.name) + '</span>' +
         (players ? '<span class="tc-players">' + players + '</span>' : '') +
         (rec.played ? '<span class="tc-rec">' + rec.wins + '–' + rec.losses + ' · карты ' + rec.mapsWon + ':' + rec.mapsLost + '</span>' : '') +
@@ -792,9 +791,9 @@
     var one = solo ? 'игрок' : 'команда';
     var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
 
-    set('prizeKicker', ic('trophy') + 'Призовой фонд' + (seasonText() ? ' · ' + esc(seasonText()) : ''));
-    /* Сколько даёт одна команда, знают только организаторы: зрителям — просто «каждая команда растит банк» */
-    set('prizeRule', '<span class="pz-plus">+</span><b>Каждая ' + (solo ? 'заявка' : 'команда') + ' в сетке</b><small>увеличивает призовой фонд</small>');
+    set('prizeKicker', esc(seasonText()));
+    /* Сколько даёт одна команда, знают только организаторы: зрителям — просто «фонд растёт с каждой командой» */
+    set('prizeRule', 'Фонд растёт с каждой ' + (solo ? 'заявкой' : 'командой') + ' в сетке.');
     var amount = document.getElementById('prizeAmount');
     if (amount) countUp(amount, p.total);
     set('prizeCount', '<b>' + p.teams + '</b>' + (cap ? ' из ' + cap : '') + ' ' + esc(unitPlural(p.teams)) + ' в сетке');
@@ -810,9 +809,6 @@
     if (G) G.applyTheme(GAME);
     var set = function (id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
     set('teamsTitle', w.participants);
-    var emblem = document.getElementById('arenaEmblem');
-    if (emblem && G) emblem.innerHTML = G.glyph(GAME);
-    set('teamsKicker', g.teamSize === 1 ? 'Игроки и статистика' : 'Составы и статистика');
     set('teamsCopy', g.teamSize === 1
       ? 'Нажмите на игрока, чтобы увидеть его путь по сетке.'
       : 'Нажмите на команду, чтобы увидеть состав и её путь по сетке.');
@@ -935,9 +931,9 @@
 
     var phaseNote = document.getElementById('phaseNote');
     if (phaseNote) {
-      phaseNote.textContent = d.startFromServer
-        ? 'Даты и время матчей — по Москве (МСК).'
-        : 'Точные даты турнира уточняются — следите за анонсами в Telegram.';
+      /* Про московское время уже сказано в легенде сетки: сноска нужна, только пока даты неизвестны */
+      phaseNote.hidden = !!d.startFromServer;
+      phaseNote.textContent = d.startFromServer ? '' : 'Точные даты турнира уточняются, следите за анонсами в Telegram.';
     }
   }
 
