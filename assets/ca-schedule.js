@@ -18,12 +18,15 @@
   var GAME_FILTER = 'all';           /* 'all' или id дисциплины */
   var ALL = null;                    /* { games: {id: D}, history } */
   var NEXT = null;                   /* ближайший/идущий матч среди всех игр */
+  /* Фильтры не привязаны к числу раундов: сетка меняется от турнира к турниру.
+     Показываются только те, под которые сейчас есть матчи. */
   var FILTERS = [
     { key: 'all', label: 'Все матчи' },
-    { key: 'r1', label: 'Раунд 1' },
-    { key: 'semi', label: 'Полуфинал' },
-    { key: 'grand', label: 'Гранд-финал' },
-    { key: 'done', label: 'Сыгранные' }
+    { key: 'upcoming', label: 'Предстоящие' },
+    { key: 'done', label: 'Сыгранные' },
+    { key: 'upper', label: 'Верхняя сетка' },
+    { key: 'lower', label: 'Нижняя сетка' },
+    { key: 'grand', label: 'Гранд-финал' }
   ];
   var TICK = null;
   var SET = null;                    /* настройка «текущий турнир» */
@@ -31,10 +34,9 @@
 
   function ids() { return LOCKED ? [SET.current] : G.ids; }
 
-  function stageKey(m) {
-    if (m.bracket === 'grand' || m.id === 5) return 'grand';
-    if (m.round === 2 || m.id === 4) return 'semi';
-    return 'r1';
+  function isGrand(m) {
+    var label = m.__d ? D.using(m.__d, function () { return D.stageLabel(m); }) : D.stageLabel(m);
+    return /^Гранд-финал/.test(label);
   }
 
   function allMatches() {
@@ -51,7 +53,10 @@
   function passes(m, key) {
     if (!m.bothKnown && !m.scheduled) return false;
     if (key === 'done') return !!m.winner;
-    if (key !== 'all' && stageKey(m) !== key) return false;
+    if (key === 'upcoming') return !m.winner;
+    if (key === 'grand') return isGrand(m);
+    if (key === 'lower') return m.bracket === 'lower';
+    if (key === 'upper') return !isGrand(m) && m.bracket !== 'lower' && m.bracket !== 'third';
     return true;
   }
 
@@ -98,7 +103,7 @@
         ? G.ids.reduce(function (n, id) { return n + gameCount(id); }, 0)
         : gameCount(it.id);
       return '<button class="game-tab sm' + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on +
-        '" data-gamefilter="' + it.id + '"' + (it.id === 'all' ? '' : ' style="--gc:' + G.get(it.id).theme.accent + '"') + '>' +
+        '" data-gamefilter="' + it.id + '"' + '>' +
         glyph + '<span class="gt-name">' + it.name + '</span><span class="gt-size">' + count + '</span></button>';
     }).join('');
   }
@@ -106,7 +111,16 @@
   function renderFilters() {
     var box = document.getElementById('filters');
     if (!box) return;
-    box.innerHTML = FILTERS.map(function (f) {
+    var hasLower = countFor('lower') > 0;
+    var shown = FILTERS.filter(function (f) {
+      if (f.key === 'all') return true;
+      if (f.key === 'upper' || f.key === 'lower') return hasLower;
+      if (f.key === 'grand') return countFor('grand') > 0;
+      return countFor('all') > 0;
+    });
+    if (!shown.some(function (f) { return f.key === FILTER; })) FILTER = 'all';
+    box.hidden = !countFor('all');
+    box.innerHTML = shown.map(function (f) {
       var n = countFor(f.key);
       return '<button class="chip-f' + (FILTER === f.key ? ' active' : '') + '" type="button" role="tab"' +
         ' aria-selected="' + (FILTER === f.key) + '" data-filter="' + f.key + '">' +
@@ -122,6 +136,9 @@
     var d = m && m.__d ? m.__d : D.get();
     if (m && m.__d) { var mm = m; return D.using(m.__d, function () { renderNextIn(box, mm, d); }); }
     if (!m) {
+      /* Без назначенного матча карточка не нужна: об этом говорит список ниже */
+      var waiting = !failed() && countFor('upcoming') > 0;
+      if (!waiting) { box.innerHTML = ''; return; }
       box.innerHTML = '<div class="next-card is-empty">' +
         '<div class="nc-left"><p class="kicker">Расписание</p>' +
         '<div class="nc-teams dim">Время матчей ещё не объявлено</div>' +
@@ -179,13 +196,20 @@
     box.innerHTML = '<b>' + txt + '</b><small>до начала</small>';
   }
 
+  /** Сервер не ответил ни разу: пустой список значит «не загрузилось», а не «матчей нет» */
+  function failed() {
+    return !!ALL && ids().every(function (id) { return ALL.games[id] && ALL.games[id].loadFailed; });
+  }
+
   /* ---------- Список матчей ---------- */
   function renderList() {
     var box = document.getElementById('scheduleList');
     if (!box) return;
     var list = visibleMatches();
     if (!list.length) {
-      box.innerHTML = '<div class="s-empty">По этому фильтру матчей нет</div>';
+      box.innerHTML = '<div class="s-empty">' +
+        (failed() ? 'Не удалось загрузить данные турнира. Обновите страницу чуть позже.'
+          : (countFor('all') ? 'По этому фильтру матчей нет' : 'Матчи ещё не назначены')) + '</div>';
       return;
     }
 

@@ -25,6 +25,21 @@
   var SET = null;
   var LOCKED = false;
   function seasonText() { return SET && SET.configured && SET.season ? SET.season : ''; }
+  /** «CS2 · Season 2» — в каком турнире находится зритель */
+  function tournamentLabel() { return gm().name + (seasonText() ? ' · ' + seasonText() : ''); }
+  function botButton(cls) {
+    return '<a class="btn btn-primary ' + (cls || '') + '" href="' + BOT_URL + '" target="_blank" rel="noopener">' + ic('telegram') + 'Подать заявку в боте</a>';
+  }
+  /** Сведения о сетке строчками — пересчитываются при каждой отрисовке */
+  function factList(d) {
+    var f = D.bracketFacts(d);
+    if (!f.teams) return [];
+    var list = [f.teams + ' ' + unitPlural(f.teams) + ' в сетке', f.elimination];
+    if (f.series) list.push('Серии ' + f.series);
+    list.push('Сыграно ' + f.played + ' из ' + f.total);
+    if (f.byes) list.push('Проходов без игры: ' + f.byes);
+    return list;
+  }
   /** «команда/команды/команд» или «игрок/игрока/игроков» (Clash Royale) */
   function unitPlural(n) {
     return gm().solo ? D.plural(n, 'игрок', 'игрока', 'игроков') : D.plural(n, 'команда', 'команды', 'команд');
@@ -32,49 +47,53 @@
 
   function gm() { return G ? G.get(GAME) : { id: 'dota2', name: 'Dota 2', owner: 'Valve Corporation', teamSize: 5, matchFormat: 'Bo3', tagline: '' }; }
 
-  /* ---------- Первый экран ---------- */
+  /* ---------- Заголовок: в каком турнире зритель и что с ним сейчас ---------- */
+  function chip(html, cls) { return '<span class="chip' + (cls ? ' ' + cls : '') + '">' + html + '</span>'; }
+
   function renderHero(d) {
     var kicker = document.getElementById('heroKicker');
     var title = document.getElementById('heroTitle');
     var lede = document.getElementById('heroLede');
     var cta = document.getElementById('heroCta');
-    var watch = 'https://www.twitch.tv/compassarena';
+    var f = D.bracketFacts(d);
+    var bracketBtn = '<a class="btn btn-ghost btn-lg" href="#bracket">' + ic('bracket') + 'Турнирная сетка</a>';
+    var chips = seasonText() ? chip(esc(seasonText())) : '';
 
     if (d.phase === 'post') {
       var champ = d.champion;
-      kicker.innerHTML = ic('trophy') + ' Турнир завершён';
-      title.innerHTML = champ ? (esc(champ.name) + '<br><em>чемпион' + (seasonText() ? ' ' + esc(seasonText()) : '') + '</em>') : 'Турнир завершён';
-      lede.textContent = 'Финал сыгран. Ниже итоги, сетка и хроника матчей.';
+      kicker.innerHTML = chips + chip('Турнир по ' + esc(gm().name) + ' завершён');
+      title.innerHTML = champ
+        ? esc(champ.name) + ' <em>— чемпион</em>'
+        : 'Турнир по ' + esc(gm().name);
+      lede.textContent = 'Финал сыгран. Ниже итоги, сетка и все матчи.';
       cta.innerHTML =
-        '<a class="btn btn-gold btn-lg" href="#bracket">' + ic('bracket') + 'Сетка и итоги</a>' +
+        '<a class="btn btn-primary btn-lg" href="#bracket">' + ic('bracket') + 'Сетка и итоги</a>' +
         '<a class="btn btn-ghost btn-lg" href="#next-season">' + ic('flag') + 'Следующий сезон</a>';
     } else if (d.phase === 'live') {
-      kicker.innerHTML = '<span class="dot-live"></span> Идёт прямо сейчас';
-      title.innerHTML = 'Турнир идёт —<br><em>смотрите вживую</em>';
-      lede.textContent = 'Серии до двух побед и один трофей. Матчи идут по расписанию, трансляция — на Twitch.';
+      kicker.innerHTML = chips + chip('<span class="dot-live"></span>Идёт', 'chip-live');
+      title.innerHTML = 'Турнир по ' + esc(gm().name);
+      lede.textContent = (f.series ? 'Серии ' + f.series + '. ' : '') + 'Трансляция на Twitch, сетка обновляется после каждой серии.';
       cta.innerHTML =
-        '<a class="btn btn-live btn-lg" href="#stream">' + ic('live') + 'Смотреть эфир</a>' +
-        '<a class="btn btn-ghost btn-lg" href="#bracket">' + ic('bracket') + 'Турнирная сетка</a>';
+        '<a class="btn btn-primary btn-lg" href="#stream">' + ic('live') + 'Смотреть эфир</a>' + bracketBtn;
     } else {
-      kicker.textContent = 'Compass Arena' + (seasonText() ? ' · ' + seasonText() : '');
-      title.innerHTML = 'Турнир по ' + esc(gm().name) + '<br><em>' +
-        (!d.empty && d.tournamentStart ? 'старт ' + esc(D.whenDate(d.tournamentStart, { day: 'numeric', month: 'long' })) : 'скоро старт') + '</em>';
-      lede.textContent = (d.empty ? 'Регистрация откроется в боте, следите за анонсами в Telegram.'
-        : gm().matchFormat + ', серии до двух побед. Матчи идут в эфире на Twitch.');
-      cta.innerHTML =
-        '<a class="btn btn-gold btn-lg" href="#bracket">' + ic('bracket') + 'Турнирная сетка</a>' +
+      kicker.innerHTML = chips + chip('До старта', 'chip-accent') +
+        chip(d.startFromServer ? 'Старт ' + esc(D.whenDate(d.tournamentStart, { day: 'numeric', month: 'long' })) : 'Дата не объявлена');
+      title.innerHTML = 'Турнир по ' + esc(gm().name);
+      var count = d.realTeams.length;
+      lede.textContent = f.teams
+        ? 'В сетке ' + f.teams + ' ' + unitPlural(f.teams) + '. Матчи идут в эфире на Twitch.'
+        : (count
+          ? 'Участвуют ' + count + ' ' + unitPlural(count) + '. Сетка ещё не составлена.'
+          : 'Участники ещё не объявлены. Заявки принимает бот в Telegram.');
+      cta.innerHTML = botButton('btn-lg') + bracketBtn +
         (prizeVisible() ? '<a class="btn btn-ghost btn-lg" href="#prize">' + ic('trophy') + 'Призовой фонд</a>' : '<a class="btn btn-ghost btn-lg" href="#teams">' + ic('users') + 'Участники</a>');
     }
-    void watch;
   }
 
   /* ---------- Статус под первым экраном ---------- */
   function renderHeroStatus(d) {
     var box = document.getElementById('heroStatus');
     if (!box) return;
-    var total = (d.tournamentStart && d.projectStart) ? (d.tournamentStart - d.projectStart) : 0;
-    var percent = total > 0 ? Math.max(0, Math.min(100, ((Date.now() - d.projectStart) / total) * 100)) : 0;
-
     if (d.phase === 'post') {
       var grand = d.grandFinal;
       var sc = grand && grand.score1 != null ? grand.score1 + ':' + grand.score2 : '';
@@ -107,7 +126,19 @@
       return;
     }
 
-    /* pre: отсчёт до старта */
+    /* pre: отсчёт до старта — только к дате, которую назначил организатор */
+    U.setProgress(0);
+    var passed = d.startFromServer && Date.now() >= d.tournamentStart;
+    if (!d.startFromServer || passed) {
+      box.innerHTML = '<div class="nm is-soon">' +
+        '<div class="nm-label">' + ic('calendar') + 'Дата старта</div>' +
+        '<div class="nm-teams">' + (passed ? esc(D.fmtDateTime(d.tournamentStart)) : 'Ещё не объявлена') + '</div>' +
+        '<div class="nm-meta">' + (passed
+          ? 'Матчи появятся здесь, как только организаторы заполнят сетку и расписание.'
+          : 'Появится здесь и в Telegram-канале.') + '</div>' +
+        '</div>';
+      return;
+    }
     box.innerHTML = '<div class="cd">' +
       '<div class="cd-inner">' +
         '<div class="cd-label">До старта<b id="cdDate">' + esc(D.fmtDateTime(d.tournamentStart)) + '</b></div>' +
@@ -120,12 +151,13 @@
         '<div class="cd-announce" id="cdAnnounce"></div>' +
         '<div class="cd-next">' + firstMatchLine(d) + '</div>' +
       '</div></div>';
-    U.setProgress(percent / 100);
     tickCountdown();
   }
 
   function firstMatchLine(d) {
-    var m = d.byId[1] || d.matches[0];
+    /* Первый матч называем, когда известны соперники или время */
+    var m = d.matches.filter(function (x) { return !x.bye && !x.idle && (x.bothKnown || x.scheduled); })
+      .sort(function (a, b) { return (a.scheduled || 9e15) - (b.scheduled || 9e15) || a.id - b.id; })[0];
     if (!m) return '';
     var a = D.slotLabel(m, 1).text, b = D.slotLabel(m, 2).text;
     return '<span class="k">Первый матч</span><b>' + esc(a) + '</b> против <b>' + esc(b) + '</b>' +
@@ -134,6 +166,7 @@
   }
 
   function pad(n) { return String(n).padStart(2, '0'); }
+  var startReloaded = false;
 
   function tickCountdown() {
     var d = D.get();
@@ -145,7 +178,7 @@
       document.getElementById('cdHours').textContent = '00';
       document.getElementById('cdMinutes').textContent = '00';
       document.getElementById('cdSeconds').textContent = '00';
-      if (d.startFromServer) render(d);
+      if (d.startFromServer && !startReloaded) { startReloaded = true; D.load(); }
       return;
     }
     var days = Math.floor(diff / 86400000);
@@ -245,9 +278,11 @@
       play.setAttribute('data-play-stream', '');
     }
     if (next) {
-      next.innerHTML = d.nextMatch
-        ? 'Следом: <b>' + esc(D.slotLabel(d.nextMatch, 1).text) + '</b> против <b>' + esc(D.slotLabel(d.nextMatch, 2).text) + '</b>' +
-          (d.nextMatch.scheduled ? ' · ' + esc(D.fmtDateTime(d.nextMatch.scheduled)) : '')
+      /* Пока идёт эфир, «следом» — матч после него, а не он сам */
+      var after = m && m.state === 'live' ? D.matchAfter(d, m) : d.nextMatch;
+      next.innerHTML = after
+        ? 'Следом: <b>' + esc(D.slotLabel(after, 1).text) + '</b> против <b>' + esc(D.slotLabel(after, 2).text) + '</b>' +
+          (after.scheduled ? ' · ' + esc(D.fmtDateTime(after.scheduled)) : '')
         : '';
     }
   }
@@ -266,8 +301,9 @@
     var mini = document.getElementById('streamMiniTimer');
     if (!mini) return;
     var d = D.get();
+    if (!d.startFromServer) { mini.textContent = 'Дата эфира не объявлена'; return; }
     var diff = d.tournamentStart - Date.now();
-    mini.innerHTML = diff > 0 ? 'До эфира — <b>' + fmtDur(diff) + '</b>' : 'Старт совсем скоро';
+    mini.innerHTML = diff > 0 ? 'До эфира — <b>' + fmtDur(diff) + '</b>' : 'Эфир — к началу матча';
   }
 
   /* Ленивая загрузка плеера Twitch: только по желанию зрителя */
@@ -300,8 +336,15 @@
     var root = document.getElementById('bracketWrap');
     if (!root) return;
     bracketHead(d);
+    var box = document.getElementById('bracketWrapBox');
+    if (!D.bracketFacts(d).teams) {
+      showBracketSoon(root);
+      return;
+    }
+    if (box) box.classList.remove('is-empty');
     /* onFit: при смене ширины окна масштаб превью меняется — пересчитываем и обрезку */
-    CA.bracket.render(root, { data: d, onFit: function () { syncBracketHeight(D.get()); } });
+    /* мельче 0.65 названия команд не прочитать: на узком экране сетка прокручивается вбок */
+    CA.bracket.render(root, { data: d, minScale: 0.65, onFit: function () { syncBracketHeight(D.get()); } });
     syncBracketHeight(d);
     var legend = document.getElementById('bLegend');
     if (legend) {
@@ -311,6 +354,21 @@
         '<span><i class="done"></i>Сыгран</span>' +
         '<span class="tz">Время — московское (МСК)</span>';
     }
+  }
+
+  /* Без участников каркас сетки не рисуем: он не говорит ничего достоверного */
+  function showBracketSoon(root) {
+    if (root._caRO) { root._caRO.disconnect(); root._caRO = null; }
+    root.innerHTML = soonCard('Сетка ещё не составлена', 'Она появится здесь, когда организаторы расставят участников.');
+    var box = document.getElementById('bracketWrapBox');
+    if (box) {
+      box.classList.remove('is-compact');
+      box.classList.add('is-empty');
+      box.setAttribute('data-bracket-overflow', '0');
+    }
+    var legend = document.getElementById('bLegend');
+    if (legend) legend.innerHTML = '';
+    if (bracketViewerOpen) closeBracketViewer();
   }
 
   /* Компактная сетка: сверху видно верхнюю сетку целиком (у одиночной — всю),
@@ -411,14 +469,8 @@
     /* fit: false — в окне полотно не вписывается само, им управляет просмотрщик */
     CA.bracket.render(host, { data: d, fit: false });
 
-    var info = bracketInfo(d);
     var sub = document.getElementById('bracketViewerSub');
-    if (sub) {
-      sub.textContent = info.matchType + ' · ' + info.inBracket + ' ' +
-        unitPlural(info.inBracket) + ' · ' +
-        info.matches + ' ' + D.plural(info.matches, 'матч', 'матча', 'матчей') +
-        (info.byes ? ' · без игры: ' + info.byes : '');
-    }
+    if (sub) sub.textContent = [tournamentLabel()].concat(factList(d)).join(' · ');
 
     var legend = document.getElementById('bracketViewerLegend');
     var source = document.getElementById('bLegend');
@@ -493,76 +545,25 @@
   }
 
   /**
-   * Сводка по сетке: команды, размер, серии, число матчей, BYE.
-   * Всё считается от данных, а настройки сетки используются только там, где
-   * они с данными не спорят: иначе подпись «10 команд» могла оказаться над
-   * сеткой на восемь.
-   */
-  function bracketInfo(d) {
-    var cfg = d.bracket || null;
-    var teams = (d.realTeams && d.realTeams.length) ? d.realTeams.length : (d.teams || []).length;
-    var matches = d.matches || [];
-    var isDe = (cfg && cfg.format === 'de') || matches.some(function (m) { return m.bracket === 'lower'; });
-    var size = 0;
-    if (cfg && cfg.size && cfg.size >= 2 && matches.length >= cfg.size - 1) size = cfg.size;
-    var byes = 0;
-    if (size) {
-      var byesFromData = matches.filter(function (m) { return m.bye; }).length;
-      byes = byesFromData || Math.max(0, size - teams);
-    }
-    /* Сколько команд реально в сетке: если заявок больше размера — сетка ограничена,
-       если меньше — в подписи честнее показать число заявок, а BYE скажем отдельно. */
-    var inBracket = (size && teams > size) ? size : (teams || size);
-    return {
-      teams: teams,
-      size: size,
-      inBracket: inBracket,
-      matchType: (cfg && cfg.matchType) || (d.tournament && d.tournament.matches) || 'Bo3',
-      isDe: isDe,
-      matches: matches.length,
-      grand: matches.filter(function (m) { return m.bracket === 'grand'; }).length,
-      byes: byes
-    };
-  }
-
-  /**
-   * Подписи над сеткой: сколько команд, какие серии и как устроен плей-офф.
-   * Текст считается по данным турнира, поэтому подходит и старой сетке на
-   * шесть команд, и универсальной на 4…16 команд в SE или DE.
+   * Подписи над сеткой: какой это турнир, как выбывают и что сейчас в сетке.
+   * Всё берётся из самой сетки, поэтому меняется вместе с ней.
    */
   function bracketHead(d) {
     var kicker = document.getElementById('bracketKicker');
     var copy = document.getElementById('bracketCopy');
-    if (!kicker && !copy) return;
-    var plural = D.plural;
-
-    var info = bracketInfo(d);
-
-    if (kicker) {
-      kicker.textContent = info.matchType + ' · ' + info.inBracket + ' ' +
-        unitPlural(info.inBracket) + ' · ' +
-        (info.isDe ? 'нижняя сетка' : 'без нижней сетки');
+    var facts = document.getElementById('bracketFacts');
+    var f = D.bracketFacts(d);
+    if (kicker) kicker.textContent = tournamentLabel();
+    if (copy) {
+      copy.textContent = !f.teams
+        ? 'Участники по сетке ещё не расставлены.'
+        : (f.elimination === 'Double Elimination'
+          ? 'Проигравший в верхней сетке получает второй шанс в нижней. Победитель матча идёт дальше.'
+          : 'Проигравший серию выбывает, победитель идёт дальше.');
     }
-    if (!copy) return;
-
-    if (!info.matches) {
-      copy.innerHTML = 'Сетку собирают после жеребьёвки: команды расставляются по посеву, ' +
-        'связи между матчами считаются автоматически.';
-      return;
+    if (facts) {
+      facts.innerHTML = factList(d).map(function (text) { return '<span class="chip">' + esc(text) + '</span>'; }).join('');
     }
-
-    var parts = [];
-    parts.push(info.isDe
-      ? 'Плей-офф на вылет: проигравший в верхней сетке получает второй шанс в нижней.'
-      : 'Плей-офф на вылет: проиграл серию — выбыл.');
-    parts.push('Матчей: <b>' + info.matches + '</b>' + (info.grand > 1 ? ', гранд-финал со сбросом.' : '.'));
-    if (info.byes) {
-      parts.push('Команд меньше размера сетки — <b>' + info.byes + '</b> ' +
-        unitPlural(info.byes) + ' ' +
-        plural(info.byes, 'проходит', 'проходят', 'проходят') + ' первый раунд без игры.');
-    }
-    parts.push('Победитель каждого матча идёт дальше автоматически.');
-    copy.innerHTML = parts.join(' ');
   }
 
   function renderEliminated(d) {
@@ -572,8 +573,8 @@
     if (!list) return;
     var res = V.outList(d);
     list.innerHTML = res.html;
-    if (count) count.textContent = res.count ? res.count + ' из ' + d.teams.length : '';
-    if (section) section.hidden = d.phase === 'pre' && !res.count;
+    if (count) count.textContent = res.count ? res.count + ' из ' + d.realTeams.length : '';
+    if (section) section.hidden = !res.count;
   }
 
   function renderTeams(d) {
@@ -586,10 +587,9 @@
     if (!teams.length) {
       grid.innerHTML = '<div class="teams-empty reveal">' +
         '<span class="te-ic">' + ic('users', 'ic-32') + '</span>' +
-        '<div class="te-body"><h3 class="h3">Идёт регистрация</h3>' +
-        '<p class="lead-sm">Составы нового сезона ещё собираются. Как только команды подтвердят участие, они появятся здесь, ' +
-        'а на этой странице откроется турнирная сетка.</p></div>' +
-        '<a class="btn btn-gold" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">' + ic('telegram') + 'Подать заявку в боте</a>' +
+        '<div class="te-body"><h3 class="h3">Участники ещё не объявлены</h3>' +
+        '<p class="lead-sm">Заявки принимает Telegram-бот. Составы появятся здесь, когда организаторы добавят их на сайт.</p></div>' +
+        botButton() +
         '</div>';
       U.observeReveals(grid);
       return;
@@ -605,9 +605,14 @@
         ? t.players.map(function (p) { return esc(p.nick || '—'); }).join(' · ')
         : 'Состав уточняется');
       var mark = '';
-      if (d.champion && d.champion.id === t.id) mark = '<span class="st st-gold">' + ic('trophy') + 'Чемпион</span>';
+      if (d.champion && d.champion.id === t.id) mark = '<span class="st st-win">' + ic('trophy') + 'Чемпион</span>';
       else if (d.runnerUp && d.runnerUp.id === t.id) mark = '<span class="st st-done">Серебро</span>';
+      else if (d.matches.some(function (n) { return n.bracket === 'third' && n.winner === t.id; })) mark = '<span class="st st-done">3-е место</span>';
       else if (rec.out) mark = '<span class="st st-flag">' + (solo ? 'Выбыл' : 'Выбыла') + ' в M' + rec.out + '</span>';
+      /* Двойная сетка: команда ещё в турнире, но свой следующий матч играет внизу */
+      else if (d.matches.some(function (n) {
+        return n.bracket === 'lower' && !n.winner && !n.idle && (n.team1 === t.id || n.team2 === t.id);
+      })) mark = '<span class="st st-done">В нижней сетке</span>';
       return '<button class="team-card reveal" data-team="' + t.id + '" type="button">' +
         (logo || mark ? '<span class="tc-top">' + logo + mark + '</span>' : '') +
         '<span class="tc-name">' + esc(t.name) + '</span>' +
@@ -655,25 +660,18 @@
     section.hidden = false;
 
     var ns = d.nextSeason || {};
-    var title = ns.name || 'Compass Arena · второй сезон';
+    var title = ns.name || 'Следующий сезон';
     var when = ns.date ? D.fmtDateTime(new Date(ns.date).getTime()) : '';
-    var note = ns.note || 'Мы готовим следующий турнир: больше команд, полноценная сетка с нижней частью и призовой фонд. Заявки — через Telegram-бота регистрации.';
+    var note = ns.note || 'Дата и формат ещё не объявлены. Заявки принимает бот в Telegram.';
     body.innerHTML =
-      '<div class="ns-grid">' +
-        '<div class="ns-main">' +
-          '<p class="kicker">Следующий сезон</p>' +
-          '<h2 class="h2">' + esc(title) + '</h2>' +
-          '<p class="lead">' + esc(note) + '</p>' +
-          (when ? '<div class="ns-when">' + ic('calendar') + '<span>Ориентир — <b>' + esc(when) + '</b></span></div>' : '') +
-          '<div class="row" style="margin-top:26px">' +
-            '<a class="btn btn-gold" href="' + esc(ns.url || 'https://t.me/CompassArenaReg_bot') + '" target="_blank" rel="noopener">' + ic('telegram') + 'Подать заявку в боте</a>' +
-            '<a class="btn btn-ghost" href="/rules.html">' + ic('shield') + 'Регламент</a>' +
-          '</div>' +
-        '</div>' +
-        '<div class="ns-side">' +
-          '<div class="ns-row"><span class="ic-holder">' + ic('users') + '</span><span><b>6–8 команд</b><small>состав сезона</small></span></div>' +
-          '<div class="ns-row"><span class="ic-holder">' + ic('bracket') + '</span><span><b>Double Elimination</b><small>сетка с нижней частью</small></span></div>' +
-          '<div class="ns-row"><span class="ic-holder">' + ic('tv') + '</span><span><b>Все матчи в эфире</b><small>Twitch, MСК</small></span></div>' +
+      '<div class="ns-main">' +
+        (ns.name ? '<p class="kicker">Следующий сезон</p>' : '') +
+        '<h2 class="h2">' + esc(title) + '</h2>' +
+        '<p class="lead">' + esc(note) + '</p>' +
+        (when ? '<div class="ns-when">' + ic('calendar') + '<span>Ориентир — <b>' + esc(when) + '</b></span></div>' : '') +
+        '<div class="row" style="margin-top:20px">' +
+          '<a class="btn btn-primary" href="' + esc(ns.url || BOT_URL) + '" target="_blank" rel="noopener">' + ic('telegram') + 'Подать заявку в боте</a>' +
+          '<a class="btn btn-ghost" href="/rules.html">' + ic('shield') + 'Регламент</a>' +
         '</div>' +
       '</div>';
   }
@@ -786,19 +784,27 @@
     if (!on || !sec) return;
 
     var p = D.prize(d, SET);
-    var cap = d.bracket && Number(d.bracket.teamCount) > 0 ? Number(d.bracket.teamCount) : 0;
+    /* Размер сетки называем, только когда в ней уже кто-то стоит */
+    var cap = D.bracketFacts(d).teams && d.bracket && Number(d.bracket.teamCount) > 0 ? Number(d.bracket.teamCount) : 0;
     var solo = !!gm().solo;
-    var one = solo ? 'игрок' : 'команда';
     var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
 
     set('prizeKicker', esc(seasonText()));
     /* Сколько даёт одна команда, знают только организаторы: зрителям — просто «фонд растёт с каждой командой» */
-    set('prizeRule', 'Фонд растёт с каждой ' + (solo ? 'заявкой' : 'командой') + ' в сетке.');
+    var open = d.phase === 'pre';
+    set('prizeRule', open && p.perTeam > 0 ? 'Фонд растёт с каждой ' + (solo ? 'заявкой' : 'командой') + ' в турнире.' : '');
+    /* Приглашать в турнир, который уже идёт или сыгран, нельзя */
+    var join = document.getElementById('prizeJoin');
+    if (join) join.hidden = !open;
+    set('prizeNow', d.phase === 'post' ? 'Фонд турнира' : 'Сейчас в фонде');
     var amount = document.getElementById('prizeAmount');
     if (amount) countUp(amount, p.total);
-    set('prizeCount', '<b>' + p.teams + '</b>' + (cap ? ' из ' + cap : '') + ' ' + esc(unitPlural(p.teams)) + ' в сетке');
+    set('prizeCount', '<b>' + p.teams + '</b>' + (cap ? ' из ' + cap : '') + ' ' + esc(unitPlural(p.teams)) + ' в турнире');
     var fill = document.getElementById('prizeFill');
-    if (fill) fill.style.width = (cap ? Math.min(100, p.teams / cap * 100) : Math.min(100, p.teams / 16 * 100)).toFixed(1) + '%';
+    if (fill) {
+      fill.style.width = (cap ? Math.min(100, p.teams / cap * 100) : 0).toFixed(1) + '%';
+      fill.parentNode.hidden = !cap;
+    }
     set('prizeNote', p.note ? esc(p.note) : '');
   }
 
@@ -813,37 +819,45 @@
       ? 'Нажмите на игрока, чтобы увидеть его путь по сетке.'
       : 'Нажмите на команду, чтобы увидеть состав и её путь по сетке.');
     set('footLegal', '© ' + new Date().getFullYear() + ' Compass Arena · ' + g.name + ' — товарные знаки принадлежат ' + g.owner);
-    set('footAbout', 'Организация турниров по ' + g.name + '. ' + (GAME === 'dota2' ? 'Первый сезон — шесть команд и один трофей.' : g.tagline + '.'));
-    document.title = 'Compass Arena — турнир по ' + g.name;
+    var label = document.querySelector('[data-tournament]');
+    if (label && SET && SET.configured) label.textContent = tournamentLabel();
+    set('footAbout', SET && SET.configured ? 'Турниры Compass Arena по ' + g.name + '.' : 'Киберспортивные турниры Compass Arena.');
+    document.title = 'Compass Arena — ' + tournamentLabel();
     var teamsLink = document.querySelector('#heroCta a[href="#teams"]');
     if (teamsLink && g.teamSize === 1) teamsLink.lastChild.textContent = 'Игроки';
   }
 
-  /** Состояние «турнира ещё нет»: регистрация и сетка скоро */
+  /** Состояние «турнир ещё не заполнен» (и «данные не загрузились») */
   function renderEmpty(d) {
-    var g = gm();
+    var failed = !!d.loadFailed;
+    /* Без данных карточка статуса только повторяла бы строку под заголовком */
     var box = document.getElementById('heroStatus');
     if (box) {
-      box.innerHTML = '<div class="nm is-soon">' +
-        '<div class="nm-label">' + ic('clock') + 'Скоро</div>' +
-        '<div class="nm-teams">Турнир по ' + esc(g.name) + ' · ' + esc(g.tagline.toLowerCase()) + '</div>' +
-        '<div class="nm-meta">Регистрация откроется в боте — следите за анонсами в Telegram.</div>' +
-        '<div class="nm-count"><a class="btn btn-gold" href="' + BOT_URL + '" target="_blank" rel="noopener">' + ic('telegram') + 'Бот регистрации</a></div>' +
+      box.innerHTML = !failed ? '' : '<div class="nm is-soon">' +
+        '<div class="nm-label">' + ic('alert') + 'Нет связи</div>' +
+        '<div class="nm-teams">Не удалось загрузить данные турнира</div>' +
+        '<div class="nm-meta">Обновите страницу чуть позже.</div>' +
         '</div>';
     }
     U.setProgress(0);
-    var kicker = document.getElementById('bracketKicker');
-    if (kicker) kicker.textContent = g.matchFormat + ' · ' + g.tagline;
+    var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
+    var hide = function (id) { var el = document.getElementById(id); if (el) el.hidden = true; };
+    var title = failed ? 'Данные не загрузились' : 'Участники ещё не объявлены';
+    var text = failed ? 'Обновите страницу чуть позже.' : 'Составы появятся здесь, когда организаторы добавят их на сайт.';
+
+    set('bracketKicker', esc(tournamentLabel()));
+    set('bracketCopy', failed ? '' : 'Участники по сетке ещё не расставлены.');
+    set('bracketFacts', '');
     var wrap = document.getElementById('bracketWrap');
-    if (wrap) wrap.innerHTML = soonCard('Сетка появится после регистрации', 'Когда команды подтвердят участие и пройдёт жеребьёвка, здесь откроется турнирная сетка.');
-    var copy = document.getElementById('bracketCopy');
-    if (copy) copy.textContent = '';
-    var legend = document.getElementById('bLegend');
-    if (legend) legend.innerHTML = '';
-    var grid = document.getElementById('teamsGrid');
-    if (grid) grid.innerHTML = soonCard(g.teamSize === 1 ? 'Игроки ещё не зарегистрированы' : 'Команды ещё не зарегистрированы', 'Заявки принимает бот — после модерации участники появятся на этой странице.');
-    var prev = document.getElementById('schedulePreviewList');
-    if (prev) prev.innerHTML = '<div class="s-empty">Матчей по ' + esc(g.name) + ' пока нет</div>';
+    if (wrap) showBracketSoon(wrap);
+    if (failed) set('bracketWrap', soonCard(title, text));
+    set('teamsGrid', soonCard(title, text));
+    set('teamsCopy', '');
+    set('schedulePreviewList', '<div class="s-empty">' + (failed ? 'Данные не загрузились' : 'Матчи ещё не назначены') + '</div>');
+    hide('eliminatedSection');
+    hide('championSection');
+    if (failed) { hide('prize'); hide('streamSection'); hide('archiveSection'); hide('next-season'); return; }
+    renderStream(d);
     renderArchive(d);
     renderNextSeason(d);
   }
@@ -851,8 +865,7 @@
   function soonCard(title, text) {
     return '<div class="teams-empty">' +
       '<span class="te-ic">' + ic('users', 'ic-32') + '</span>' +
-      '<div class="te-body"><h3 class="h3">' + esc(title) + '</h3><p class="lead-sm">' + esc(text) + '</p></div>' +
-      '<a class="btn btn-gold" href="' + BOT_URL + '" target="_blank" rel="noopener">' + ic('telegram') + 'Подать заявку в боте</a></div>';
+      '<div class="te-body"><h3 class="h3">' + esc(title) + '</h3><p class="lead-sm">' + esc(text) + '</p></div></div>';
   }
 
   /** Панель выбора игры (прилипает под шапкой) */
@@ -917,7 +930,7 @@
     renderGameChrome();
     renderHero(d);
     renderPrize(d);
-    if (d.empty) { renderEmpty(d); return; }
+    if (d.empty || d.loadFailed) { renderEmpty(d); return; }
     renderHeroStatus(d);
     renderChampion(d);
     renderStream(d);

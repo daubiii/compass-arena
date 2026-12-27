@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Расписание матчей — Compass Arena</title>
-<meta name="description" content="Расписание всех матчей турнира Compass Arena по Dota 2: время по Москве, счёт серий, записи игр.">
-<meta name="theme-color" content="#08090c">
+<meta name="description" content="Расписание матчей турнира Compass Arena: время по Москве, счёт серий, записи игр.">
+<meta name="theme-color" content="#070707">
 <link rel="canonical" href="https://compassarena.ru/schedule.html">
 
 <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
@@ -22,86 +22,62 @@
 <meta property="og:url" content="https://compassarena.ru/schedule.html">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="preload" href="/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=31720e2">
+<link rel="preload" href="/fonts/geist-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=20261227">
 
 <style>
 /* ==========================================================
    РАСПИСАНИЕ
    ========================================================== */
-.page-hero { position: relative; padding: calc(var(--head-h) + 84px) 0 44px; overflow: hidden; }
-.page-hero .wrap { position: relative; z-index: 1; }
-.page-hero h1 {
-  font-family: var(--display); font-weight: 300;
-  font-size: clamp(32px, 4.8vw, 60px); line-height: 1.06; letter-spacing: -.025em; margin-bottom: 18px;
-}
-.page-hero .lead { max-width: 52ch; }
-
 /* Карточка «сейчас / следом» */
 .next-card {
-  display: grid; grid-template-columns: 1fr auto; gap: 20px 40px; align-items: center;
-  padding: 22px 24px; border-radius: var(--r-lg);
+  display: grid; grid-template-columns: 1fr auto; gap: 16px 32px; align-items: center;
+  padding: 18px 20px; border-radius: var(--r-lg);
   border: 1px solid var(--line); background: var(--card);
 }
-.next-card.is-live { border-color: rgba(201,79,67,.45); background: var(--raise); }
-.next-card.is-empty { grid-template-columns: 1fr auto; }
-.next-card .kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.next-card.is-live { border-color: rgba(239, 102, 97, .45); }
+.next-card .kicker { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .next-card.is-live .kicker { color: var(--blood-hi); }
-.nc-teams {
-  font-family: var(--display); font-weight: 300; letter-spacing: -.02em;
-  font-size: clamp(20px, 2.6vw, 32px); line-height: 1.2;
-}
-.nc-teams .vs { font-family: var(--ui); font-size: 12.5px; letter-spacing: 0; color: var(--text-3); }
-.nc-teams .sc { color: var(--gold-hi); font-variant-numeric: tabular-nums; }
-.nc-meta { color: var(--text-2); font-size: 14px; margin-top: 8px; }
-.nc-right { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.nc-teams { font-weight: 600; font-size: clamp(18px, 2.2vw, 22px); line-height: 1.3; }
+.nc-teams .vs { font-weight: 400; font-size: 13px; color: var(--text-3); }
+.nc-teams .sc { font-family: var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.nc-meta { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+.nc-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .nc-count { text-align: right; }
-.nc-count b {
-  display: block; font-family: var(--display); font-weight: 200; color: var(--gold-hi);
-  font-size: clamp(22px, 3vw, 38px); line-height: 1; font-variant-numeric: tabular-nums;
-}
+.nc-count:empty { display: none; }
+.nc-count b { display: block; font-family: var(--mono); font-weight: 600; font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .nc-count b.live-num { color: var(--blood); letter-spacing: .04em; }
-.nc-count small { display: block; margin-top: 6px; font-size: 12px; color: var(--text-3); }
+.nc-count small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-3); }
 
 /* Фильтры */
 .filters {
-  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 40px;
-  position: sticky; top: calc(var(--head-h) + 6px); z-index: 20; padding: 8px 0;
+  display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 20px;
+  position: sticky; top: var(--head-h); z-index: 20; padding: 10px 0; background: var(--bg);
 }
 .chip-f {
   display: inline-flex; align-items: center; gap: 8px;
-  height: 38px; padding: 0 16px; border-radius: var(--r-sm);
-  border: 1px solid var(--line-2); background: var(--bg);
-  color: var(--text-2); font-size: 14px;
-  transition: color .2s, background .2s, border-color .2s;
+  height: 34px; padding: 0 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-2); background: var(--card);
+  color: var(--text-2); font-size: 13.5px;
+  transition: color .15s, background .15s, border-color .15s;
 }
 .chip-f:hover { color: var(--text); border-color: var(--line-3); }
-.chip-f.active { background: var(--text); color: #0b0c0e; border-color: var(--text); }
-.chip-n {
-  font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--text-3);
-  padding: 1px 7px; border-radius: var(--r-sm); background: rgba(255,255,255,.07);
-}
-.chip-f.active .chip-n { background: rgba(0,0,0,.14); color: #4b4d52; }
+.chip-f.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 500; }
+.chip-n { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .7; }
 
-.day { margin-bottom: 46px; }
-.day-title {
-  font-family: var(--display); font-weight: 300;
-  font-size: clamp(19px, 2.3vw, 27px); margin-bottom: 14px;
-  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
-}
-.day-title small { font-family: var(--ui); font-size: 13px; color: var(--text-3); }
-.sched { padding: 8px 0 96px; }
+.day { margin-bottom: 28px; }
+.day-title { font-weight: 600; font-size: 16px; margin-bottom: 10px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.day-title small { font-weight: 400; font-size: 13px; color: var(--text-3); }
+.sched { padding: 4px 0 24px; }
 
 @media (max-width: 820px) {
-  .page-hero { padding-top: calc(var(--head-h) + 52px); }
-  .next-card, .next-card.is-empty { grid-template-columns: 1fr; }
+  .next-card { grid-template-columns: 1fr; padding: 16px; }
   .nc-right { align-items: flex-start; }
   .nc-count { text-align: left; }
-  .filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px 30px; padding: 8px 20px; scrollbar-width: none; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 16px; padding: 10px 16px; scrollbar-width: none; }
   .filters::-webkit-scrollbar { display: none; }
   .chip-f { flex: none; }
-  .day-title small { display: block; margin: 0; }
 }
 </style>
 </head>
@@ -113,18 +89,22 @@
   <div class="wrap head-row">
     <a class="brand" href="/" aria-label="Compass Arena — на главную">
       <img src="/img/mark.webp" width="30" height="30" alt="">
-      <span>Compass <i>Arena</i></span>
+      <span class="brand-text"><b>Compass Arena</b><small data-tournament></small></span>
     </a>
     <nav class="head-nav" aria-label="Основная навигация">
-      <span class="head-live"><span class="dot-live"></span>Идёт эфир</span>
+      <a href="/">Главная</a>
       <a href="/#bracket">Сетка</a>
       <a href="/#teams">Участники</a>
       <a href="/schedule.html" aria-current="page">Расписание</a>
       <a href="/history.html">История</a>
       <a href="/rules.html">Правила</a>
-      <a class="btn btn-gold" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Смотреть</a>
     </nav>
-    <button class="burger" id="burgerBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button>
+    <div class="head-actions">
+      <a class="head-live" href="/#streamSection"><span class="dot-live"></span>Идёт эфир</a>
+      <a class="btn btn-ghost head-twitch" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
+      <a class="btn btn-primary head-apply" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">Подать заявку</a>
+      <button class="burger" id="burgerBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button>
+    </div>
   </div>
   <div class="head-progress" role="progressbar" aria-label="Прогресс турнира" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="headProgress"></i></div>
 </header>
@@ -133,22 +113,24 @@
   <a href="/">Главная</a>
   <a href="/#bracket">Сетка</a>
   <a href="/#teams">Участники</a>
-  <a href="/schedule.html">Расписание</a>
+  <a href="/schedule.html" aria-current="page">Расписание</a>
   <a href="/history.html">История</a>
   <a href="/rules.html">Правила</a>
   <div class="menu-foot">
+    <a class="btn btn-primary" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">Подать заявку</a>
     <a class="btn btn-ghost" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
     <a class="btn btn-ghost" href="https://t.me/compassarenaa" target="_blank" rel="noopener">Telegram</a>
   </div>
 </nav>
 
 <main id="main">
-  <section class="page-hero arena">
+  <section class="page-head">
     <div class="wrap">
-      <p class="kicker">Все матчи — Bo3, время МСК</p>
-      <h1>Расписание матчей</h1>
+      <div class="title-row">
+        <h1>Расписание матчей</h1>
+      </div>
+      <p class="lead">Время указано по Москве (UTC+3).<span id="tzNote"></span> Матч с назначенным временем можно добавить в календарь, у сыгранного открыть запись, если она есть.</p>
       <div class="cur-tournament" id="curTournament" hidden></div>
-      <p class="lead">Время указано по Москве (UTC+3).<span id="tzNote"></span> Для каждого матча можно добавить напоминание в календарь, а у сыгранных серий — открыть запись.</p>
     </div>
   </section>
 
@@ -174,10 +156,10 @@
     <div class="foot-grid">
       <div>
         <div class="foot-brand">
-          <img src="/img/mark.webp" width="34" height="34" alt="" loading="lazy">
-          <b>Compass <i>Arena</i></b>
+          <img src="/img/mark.webp" width="28" height="28" alt="" loading="lazy">
+          <b>Compass Arena</b>
         </div>
-        <p class="foot-about">Организация турниров по <span data-site-game="name">Dota 2</span>.</p>
+        <p class="foot-about">Киберспортивные турниры Compass Arena.</p>
       </div>
       <div class="foot-col">
         <h4>Турнир</h4>
@@ -200,7 +182,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span data-site-game="legal">© <span id="year">2026</span> Compass Arena · Dota 2 — товарные знаки принадлежат Valve Corporation</span>
+      <span data-site-game="legal">© <span id="year">2026</span> Compass Arena</span>
       <span><a href="/rules.html">Регламент</a> · <a href="/">Главная</a></span>
     </div>
   </div>
@@ -211,10 +193,10 @@
 </button>
 
 <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
-<script src="/assets/ca-games.js?v=31720e2" defer></script>
-<script src="/assets/ca-data.js?v=31720e2" defer></script>
-<script src="/assets/ca-ui.js?v=31720e2" defer></script>
-<script src="/assets/ca-views.js?v=31720e2" defer></script>
-<script src="/assets/ca-schedule.js?v=31720e2" defer></script>
+<script src="/assets/ca-games.js?v=20261227" defer></script>
+<script src="/assets/ca-data.js?v=20261227" defer></script>
+<script src="/assets/ca-ui.js?v=20261227" defer></script>
+<script src="/assets/ca-views.js?v=20261227" defer></script>
+<script src="/assets/ca-schedule.js?v=20261227" defer></script>
 </body>
 </html>

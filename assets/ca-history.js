@@ -125,12 +125,18 @@
     }
     return out;
   }
-  function stageOf(m) {
+  /* Старые записи (сетка на шесть команд) не помечают гранд-финал: там это матч №5.
+     В новых сетках пятый матч может быть любым, поэтому смотрим на пометки. */
+  function isLegacyList(list) {
+    return list.length <= 5 && !list.some(function (m) { return m.bracket === 'lower' || m.bracket === 'third'; });
+  }
+  function isGrandMatch(m, legacy) { return m.bracket === 'grand' || (legacy && String(m.id) === '5'); }
+  function stageOf(m, legacy) {
     if (!m) return '';
-    if (m.bracket === 'grand' || m.id === 5) return 'Гранд-финал';
+    if (isGrandMatch(m, legacy)) return 'Гранд-финал';
+    if (m.bracket === 'third') return 'Матч за 3-е место';
     if (m.bracket === 'lower') return 'Нижняя сетка';
-    if (m.round === 2 || m.id === 4) return 'Полуфинал';
-    if (m.bracket === 'upper' && (m.round === 1 || m.round === undefined)) return 'Раунд 1';
+    if (legacy && (m.round === 2 || String(m.id) === '4')) return 'Полуфинал';
     return 'Раунд ' + (m.round || 1);
   }
   function loserOf(m) {
@@ -147,11 +153,12 @@
   function grandOf(list) {
     var out = [];
     var explicit = [];
+    var legacy = isLegacyList(list);
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
       if (!m.played) continue;
       out.push(m);
-      if (m.bracket === 'grand' || m.id === 5) explicit.push(m);
+      if (isGrandMatch(m, legacy)) explicit.push(m);
     }
     if (explicit.length) return explicit[explicit.length - 1];
     return out.length ? out[out.length - 1] : null;
@@ -307,7 +314,7 @@
     }
     if (kicker) {
       kicker.textContent = at.tournaments
-        ? 'Архив организации · ' + at.tournaments + ' ' + plural(at.tournaments, 'турнир', 'турнира', 'турниров') + ' в истории'
+        ? at.tournaments + ' ' + plural(at.tournaments, 'турнир', 'турнира', 'турниров') + ' в истории'
         : 'Архив организации';
     }
     if (sub) {
@@ -326,7 +333,7 @@
 
     if (figures) {
       var html = '';
-      html += figure(at.tournaments, plural(at.tournaments, 'турнир', 'турнира', 'турниров') + ' в архиве');
+      html += figure(at.tournaments, plural(at.tournaments, 'турнир', 'турнира', 'турниров') + ' в истории');
       html += figure(at.matches, plural(at.matches, 'матч сыгран', 'матча сыграно', 'матчей сыграно'));
       html += figure(at.teams.length, plural(at.teams.length, 'команда', 'команды', 'команд') + ' за историю');
       html += figure(liveChamp ? liveChamp.name : (latestChamp ? latestChamp.name : '—'), liveChamp ? 'чемпион текущего сезона' : 'действующий чемпион', true);
@@ -351,10 +358,10 @@
       kind: 'current',
       id: 'now',
       name: d.tournament.name || 'Compass Arena',
-      game: d.tournament.game || 'Dota 2',
-      format: d.tournament.format
-        ? (d.tournament.format + (d.tournament.matches ? ' · ' + d.tournament.matches : ''))
-        : (d.tournament.matches || ''),
+      game: d.tournament.game || '',
+      /* Формат берём из настоящей сетки: пока участников в ней нет, строки «Формат» нет */
+      format: bracketFormat(d),
+      placed: D().bracketFacts(d).total,
       dates: d.tournament.dates || '',
       phase: d.phase,
       teams: teams,
@@ -365,6 +372,12 @@
       start: d.tournamentStart,
       fromServer: d.startFromServer
     };
+  }
+
+  function bracketFormat(d) {
+    var f = D().bracketFacts(d);
+    if (!f.teams) return '';
+    return [f.elimination, f.series].filter(Boolean).join(' · ');
   }
 
   function statusFact(s) {
@@ -401,9 +414,9 @@
     } else if (s.phase === 'live') {
       lead = 'Сезон идёт прямо сейчас: матчи по расписанию, сетка обновляется после каждой серии. Чемпион определится в гранд-финале.';
     } else if (s.teams.length) {
-      lead = 'Сезон ещё не стартовал. Ниже — состав участников и путь к трофею: как только прозвучит первый сигнал, глава начнёт заполняться.';
+      lead = 'Сезон ещё не стартовал. Ниже участники; время матчей появится в расписании, когда его назначат организаторы.';
     } else {
-      lead = 'Идёт регистрация нового сезона: команды собирают составы, сетка появится после жеребьёвки. Предыдущие турниры организации — в архиве ниже.';
+      lead = 'Участники нового сезона ещё не объявлены. Заявки принимает бот в Telegram, прошлые турниры лежат в архиве ниже.';
     }
 
     var side =
@@ -414,7 +427,7 @@
         (runner ? '<div class="now-card"><span class="k">Финалист</span><span class="v">' + esc(runner.name) + '</span></div>' : '') +
         (s.format ? '<div class="now-card"><span class="k">Формат</span><span class="v">' + esc(s.format) + '</span></div>' : '') +
         (s.dates ? '<div class="now-card"><span class="k">Даты</span><span class="v">' + esc(s.dates) + '</span></div>' : '') +
-        '<div class="now-card"><span class="k">Матчи</span><span class="v">' + played + ' / ' + total + '</span></div>' +
+        (s.placed ? '<div class="now-card"><span class="k">Матчи</span><span class="v">' + played + ' / ' + total + '</span></div>' : '') +
         (archiveCount ? '<div class="now-card"><span class="k">В архиве</span><span class="v">' + archiveCount + ' ' + plural(archiveCount, 'турнир', 'турнира', 'турниров') + '</span></div>' : '') +
       '</div>';
 
@@ -424,13 +437,15 @@
           '<div class="now-grid">' +
             '<div>' +
                             '<h2>' + esc(s.name) + '</h2>' +
-              '<div class="now-status">' + statusFact(s) + '</div>' +
+              '<div class="now-status">' + (s.game ? '<span class="h-fact">' + esc(s.game) + '</span>' : '') + statusFact(s) + '</div>' +
               '<p class="lead">' + esc(lead) + '</p>' +
-              '<div class="now-line"><span>Сыграно матчей</span><span class="tnum">' + played + ' из ' + total + '</span></div>' +
-              '<div class="now-bar"><i style="width:' + pct + '%"></i></div>' +
+              (s.placed
+                ? '<div class="now-line"><span>Сыграно матчей</span><span class="tnum">' + played + ' из ' + total + '</span></div>' +
+                  '<div class="now-bar"><i style="width:' + pct + '%"></i></div>'
+                : '') +
               roster +
               '<div class="now-cta">' +
-                '<a class="btn btn-gold" href="/#bracket">' + 'Турнирная сетка</a>' +
+                '<a class="btn btn-primary" href="/#bracket">' + 'Турнирная сетка</a>' +
                 '<a class="btn btn-ghost" href="/schedule.html">' + 'Расписание</a>' +
               '</div>' +
             '</div>' +
@@ -463,9 +478,10 @@
       if (a.round !== b.round) return a.round - b.round;
       return (parseInt(a.id, 10) || 0) - (parseInt(b.id, 10) || 0);
     });
+    var legacy = isLegacyList(list);
     return played.map(function (m) {
-      var stage = stageOf(m);
-      var grand = m.bracket === 'grand' || m.id === 5;
+      var stage = stageOf(m, legacy);
+      var grand = isGrandMatch(m, legacy);
       var sc = scoreOf(m);
       return '<div class="ch-row">' +
         '<div class="stage' + (grand ? ' is-grand' : '') + '">' + esc(stage) + '</div>' +
@@ -544,7 +560,7 @@
     var date = dateText(item);
     /* в записях архива лежит код дисциплины (dota2, csgo): зрителю показываем название */
     var known = global.CA.games && global.CA.games.list.filter(function (x) { return x.id === item.game; })[0];
-    var tag = known ? known.name : (item.game ? String(item.game) : 'Dota 2');
+    var tag = known ? known.name : (item.game ? String(item.game) : '');
 
     /* Чемпион: имя, финал, состав списком */
     var champBlock;
@@ -585,7 +601,7 @@
     /* Дата уже стоит в марке главы — в чипах её не повторяем */
     var facts = [];
     if (item.format) facts.push('<span class="h-fact">' + esc(item.format) + '</span>');
-    facts.push('<span class="h-fact">' + esc(tag) + '</span>');
+    if (tag) facts.push('<span class="h-fact">' + esc(tag) + '</span>');
     if (list.length) {
       var playedCount = 0;
       for (var i = 0; i < list.length; i++) if (list[i].played) playedCount++;
@@ -595,7 +611,7 @@
     return '<section class="ch' + (season % 2 === 0 ? ' is-alt' : '') + '" id="' + esc(chapterId) +
         '" data-chapter="' + no + '" data-season="' + season + '" data-title="' + esc(title) + '">' +
         '<div class="wrap">' +
-          '<div class="h-mark"><span class="no">Турнир №' + season + ' из ' + pad2(dur) + '</span><span class="rule"></span><span class="date">' + esc(date) + '</span></div>' +
+          '<div class="h-mark"><span class="no">Турнир №' + season + (dur > 1 ? ' из ' + pad2(dur) : '') + '</span><span class="rule"></span><span class="date">' + esc(date) + '</span></div>' +
           '<div class="ch-title reveal"><h2>' + esc(title) + '</h2><div class="ch-meta">' + facts.join('') + '</div></div>' +
           (lead ? leadHtml(lead, chapterId, title) : '') +
           '<div class="ch-story">' +
@@ -706,7 +722,7 @@
       '<div class="wrap">' +
         '<div class="h-sec-head">' +
           '<div><h2 class="h2">Витрина MVP</h2></div>' +
-          '<p class="h-note">Игроки, которых организаторы отметили в каждом турнире организации.</p>' +
+          '<p class="h-note">Игроки, которых организаторы назвали лучшими по итогам турнира.</p>' +
         '</div>' +
         '<div class="h-mvp-grid">' + items.map(function (m) {
           return '<a class="h-mvp-card reveal" href="#' + esc(m.id) + '">' +
@@ -740,7 +756,7 @@
       };
       var ev = { '@type': 'SportsEvent', name: entry.label, sport: 'Esports', url: idUrl(id) };
       var date = dateText(h);
-      if (date) ev.description = 'Турнир №' + entry.season + ' по Dota 2 — ' + date;
+      if (date) ev.description = 'Турнир №' + entry.season + ' — ' + date;
       if (h.game) ev.about = h.game;
       ev.competitor = teams.filter(function (t) { return t && !isSlotName(t.name); })
         .map(function (t) { return { '@type': 'SportsTeam', name: t.name }; });
@@ -755,7 +771,7 @@
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: 'История турниров Compass Arena',
-      description: 'Все турниры организации Compass Arena по Dota 2: чемпионы, финалисты и MVP.',
+      description: 'Все турниры организации Compass Arena: чемпионы, финалисты и MVP.',
       numberOfItems: items.length,
       itemListOrder: 'https://schema.org/ItemListOrderAscending',
       itemListElement: items
@@ -952,14 +968,9 @@
   /* ==========================================================
      Полный рендер
      ========================================================== */
-  /* Разделитель между турнирами: линия + компас и номер следующего турнира */
-  function divider(nextSeason) {
-    return '<div class="ch-divider">' +
-      '<div class="wrap">' +
-        '<div class="orn"><svg class="ic" aria-hidden="true"><use href="#i-compass"></use></svg></div>' +
-        '<p class="ch-divider-meta">Ниже — турнир №' + nextSeason + '</p>' +
-      '</div>' +
-      '</div>';
+  /* Разделитель между турнирами: линия. Номер турнира стоит в подписи над ним */
+  function divider() {
+    return '<div class="ch-divider wrap" aria-hidden="true"></div>';
   }
 
   function safe(fn, fallback, label) {
@@ -987,7 +998,7 @@
     var archive = '';
     for (var i = 0; i < entries.length; i++) {
       (function (entry) {
-        if (i > 0) archive += divider(entry.season);
+        if (i > 0) archive += divider();
         archive += safe(function () { return chapterHtml(entry, archiveCount); }, chapterFallback(entry), 'турнир №' + entry.season);
         chapters.push({
           id: 'ch-' + (entry.h && entry.h.id != null ? entry.h.id : entry.index),
@@ -1001,11 +1012,10 @@
 
     if (!entries.length) {
       archive = '<section class="ch-empty wrap reveal">' +
-        '<div class="orn"><svg class="ic" aria-hidden="true"><use href="#i-compass"></use></svg></div>' +
         '<h2 class="h2">Архив пока пуст</h2>' +
         '<p class="lead">Здесь появятся завершённые турниры организации: чемпион, состав, путь к титулу и кадры. ' +
         'Когда сезон доигран, организаторы фиксируют его в админке — и он встаёт в хронику отдельным турниром.</p>' +
-        '<div class="row" style="margin-top:22px"><a class="btn btn-gold" href="/#bracket">' + 'Текущая сетка</a>' +
+        '<div class="row" style="margin-top:22px"><a class="btn btn-primary" href="/#bracket">' + 'Текущая сетка</a>' +
         '<a class="btn btn-ghost" href="/schedule.html">' + 'Расписание</a></div>' +
         '</section>';
     }
@@ -1017,8 +1027,7 @@
     if (champs || clubs) {
       extras += '<section class="h-sec" id="summary"><div class="wrap">' +
         '<div class="h-sec-head">' +
-          '<div><h2 class="h2">Сводка чемпионов</h2></div>' +
-          '<p class="h-note">Одна таблица на всю историю: номер турнира, кто взял титул и с каким счётом закончился финал.</p>' +
+          '<h2 class="h2">Чемпионы и команды</h2>' +
         '</div>' +
         '<div class="h-tables">' + champs + clubs + '</div>' +
       '</div></section>';

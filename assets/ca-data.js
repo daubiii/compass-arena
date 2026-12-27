@@ -12,36 +12,17 @@
 
   var CA = global.CA = global.CA || {};
   var TZ = 'Europe/Moscow';
-  /* Резервные даты: если организатор ещё не заполнил поля в админке,
-     таймер и полоса прогресса всё равно что-то показывают. */
-  var START_FALLBACK = '2026-09-26T12:00:00+03:00';
-  var PROJECT_FALLBACK = '2026-01-01T00:00:00+03:00';
+  /* Админка раньше записывала эту строку в пустое поле «даты» */
+  var OLD_ADMIN_DATE = '26 сентября 2026';
 
-  /* ---------- Значения по умолчанию (совпадают с админкой) ---------- */
+  /* ---------- Пустой турнир ----------
+     Сайт показывает только то, что заполнил организатор: ни запасных дат,
+     ни команд-заглушек, ни готовой сетки здесь нет. */
   function defaults() {
     return {
-      tournament: {
-        name: 'Compass Arena',
-        game: 'Dota 2',
-        format: 'Custom Bracket',
-        matches: 'Bo3',
-        dates: '26 сентября 2026'
-      },
-      teams: [
-        { id: 1, name: 'Слот 1', players: [], logo: '' },
-        { id: 2, name: 'Слот 2', players: [], logo: '' },
-        { id: 3, name: 'Слот 3', players: [], logo: '' },
-        { id: 4, name: 'Слот 4', players: [], logo: '' },
-        { id: 5, name: 'Слот 5', players: [], logo: '' },
-        { id: 6, name: 'Слот 6', players: [], logo: '' }
-      ],
-      matches: [
-        { id: 1, round: 1, team1: null, team2: null, winner: null, bracket: 'upper', score1: null, score2: null, vod: '' },
-        { id: 2, round: 1, team1: null, team2: null, winner: null, bracket: 'upper', score1: null, score2: null, vod: '' },
-        { id: 3, round: 1, team1: null, team2: null, winner: null, bracket: 'upper', score1: null, score2: null, vod: '' },
-        { id: 4, round: 2, team1: null, team2: null, winner: null, bracket: 'upper', score1: null, score2: null, vod: '' },
-        { id: 5, round: 3, team1: null, team2: null, winner: null, bracket: 'grand', score1: null, score2: null, vod: '' }
-      ],
+      tournament: { name: 'Compass Arena', game: '', format: '', matches: '', dates: '' },
+      teams: [],
+      matches: [],
       schedule: {},
       liveMatchId: null,
       tournamentStart: null,
@@ -160,15 +141,14 @@
     var def = defaults();
     var src = raw && typeof raw === 'object' ? raw : {};
     var startFromServer = !!toTs(src.tournamentStart);
-    var projFromServer = !!toTs(src.projectStart);
     var D = {
       tournament: Object.assign(def.tournament, src.tournament || {}),
       teams: [],
       matches: [],
       schedule: {},
       liveMatchId: toInt(src.liveMatchId),
-      tournamentStart: startFromServer ? toTs(src.tournamentStart) : toTs(START_FALLBACK),
-      projectStart: projFromServer ? toTs(src.projectStart) : toTs(PROJECT_FALLBACK),
+      tournamentStart: toTs(src.tournamentStart),
+      projectStart: toTs(src.projectStart),
       startFromServer: startFromServer,
       nextSeason: src.nextSeason || null,
       alwaysShowBracketBanner: src.alwaysShowBracketBanner !== false,
@@ -178,11 +158,13 @@
       fromServer: !!(raw && typeof raw === 'object' && (src.teams || src.matches))
     };
 
-    /* Dota 2 без команд показывает заглушку «Слот 1–6»; новые дисциплины стартуют пустыми */
-    var emptyOk = !!(src.game && src.game !== 'dota2');
     D.game = src.game || 'dota2';
-    D.empty = false;
-    var teams = Array.isArray(src.teams) && src.teams.length ? src.teams : (emptyOk ? [] : def.teams);
+    if (!D.tournament.game) D.tournament.game = (CA.games && CA.games.get(D.game).name) || 'Dota 2';
+    if (D.tournament.dates === OLD_ADMIN_DATE &&
+        !(startFromServer && whenDate(D.tournamentStart, { day: 'numeric', month: 'long', year: 'numeric' }) === OLD_ADMIN_DATE)) {
+      D.tournament.dates = '';
+    }
+    var teams = Array.isArray(src.teams) ? src.teams : [];
     for (var i = 0; i < teams.length; i++) {
       var t = teams[i] || {};
       D.teams.push({
@@ -193,7 +175,7 @@
       });
     }
 
-    var matches = Array.isArray(src.matches) && src.matches.length ? src.matches : (emptyOk ? [] : def.matches);
+    var matches = Array.isArray(src.matches) ? src.matches : [];
     for (var m = 0; m < matches.length; m++) {
       var mm = matches[m] || {};
       var match = {
@@ -215,7 +197,7 @@
       D.matches.push(match);
     }
 
-    D.empty = emptyOk && !D.teams.length && !D.matches.length;
+    D.empty = !D.teams.length && !D.matches.length;
 
     if (src.schedule && typeof src.schedule === 'object') {
       Object.keys(src.schedule).forEach(function (k) {
@@ -402,7 +384,7 @@
     // Фаза: до старта → эфир → после финала.
     // Дата-заглушка не может «включить» эфир — только реальная дата из админки.
     if (grand && grand.winner && D.champion) D.phase = 'post';
-    else if (live || (D.startFromServer && now >= D.tournamentStart)) D.phase = 'live';
+    else if (live || (D.startFromServer && now >= D.tournamentStart && D.realTeams.length >= 2)) D.phase = 'live';
     else D.phase = 'pre';
 
     if (D.phase === 'post') {
@@ -424,10 +406,63 @@
   }
 
   /* ---------- Статистика ---------- */
+  /**
+   * Играет ли проигравший этого матча дальше: в двойной сетке он уходит вниз,
+   * после первого гранд-финала — в матч сброса, после полуфинала — за 3-е место.
+   * Считается по источникам слотов, поэтому верно для любой сетки из админки.
+   */
+  function loserPlaysOn(D, m) {
+    return D.matches.some(function (n) {
+      if (n.idle) return false;
+      return [n.from1, n.from2].some(function (src) {
+        return !!src && src.m === m.id && src.as === 'l';
+      });
+    });
+  }
+
+  /** Ближайший по расписанию несыгранный матч после идущего сейчас */
+  function matchAfter(D, current) {
+    var from = (current && current.scheduled) || 0;
+    var best = null;
+    D.matches.forEach(function (n) {
+      if (n === current || !isPlayable(n) || n.winner || !n.scheduled || n.scheduled < from) return;
+      if (!best || n.scheduled < best.scheduled) best = n;
+    });
+    return best;
+  }
+
+  /** Матч, который кто-то действительно играет: не проход без соперника и не пустой */
+  function isPlayable(m) { return !!m && !m.bye && !m.idle; }
+
+  /**
+   * Что можно сказать о сетке: всё считается по тому, что в ней стоит сейчас.
+   * Пока ни одной команды нет, ни схема, ни серии, ни число матчей не называются —
+   * пустой каркас мог остаться от прошлого турнира.
+   */
+  function bracketFacts(D) {
+    var seen = {};
+    var byes = 0;
+    D.matches.forEach(function (m) {
+      [m.team1, m.team2].forEach(function (id) { if (isRealTeam(team(D, id))) seen[id] = true; });
+      if (m.bye && isRealTeam(team(D, m.winner))) byes++;
+    });
+    var teams = Object.keys(seen).length;
+    var cfg = D.bracket || {};
+    var playable = D.matches.filter(isPlayable);
+    var de = cfg.format === 'de' || D.matches.some(function (m) { return m.bracket === 'lower'; });
+    return {
+      teams: teams,
+      elimination: teams ? (de ? 'Double Elimination' : 'Single Elimination') : '',
+      series: teams ? String(D.tournament.matches || cfg.matchType || '') : '',
+      total: teams ? playable.length : 0,
+      played: teams ? playable.filter(function (m) { return !!m.winner; }).length : 0,
+      byes: byes
+    };
+  }
   function computeStats(D) {
     var st = {
       teams: (D.realTeams || D.teams).length,
-      matchesTotal: D.matches.length,
+      matchesTotal: D.matches.filter(isPlayable).length,
       played: 0,
       remaining: 0,
       maps: 0,
@@ -442,6 +477,7 @@
       st.records[t.id] = { team: t, played: 0, wins: 0, losses: 0, mapsWon: 0, mapsLost: 0, out: null };
     });
     D.matches.forEach(function (m) {
+      if (!isPlayable(m)) return;
       if (!m.winner) { st.remaining++; return; }
       st.played++;
       var s1 = m.score1, s2 = m.score2;
@@ -463,7 +499,7 @@
           l.mapsWon += l.team.id === m.team1 ? s1 : s2;
           l.mapsLost += l.team.id === m.team1 ? s2 : s1;
         }
-        if (!l.out) l.out = m.id;
+        if (!loserPlaysOn(D, m)) l.out = m.id;
       }
     });
     st.standings = Object.keys(st.records).map(function (k) { return st.records[k]; })
@@ -485,12 +521,16 @@
    */
   function roundLabel(part, round, total, size) {
     var left = total - round;
-    if (left === 0) return 'Финал ' + part;
-    if (left === 1) return 'Полуфинал ' + part;
-    if (left === 2) return 'Четвертьфинал ' + part;
-    var inRound = Math.max(1, Math.round((size || Math.pow(2, total)) / Math.pow(2, round)));
-    if (inRound >= 2) return '1/' + inRound + ' финала ' + part;
-    return 'Раунд ' + round + ' ' + part;
+    var name;
+    if (left === 0) name = 'Финал';
+    else if (left === 1) name = 'Полуфинал';
+    else if (left === 2) name = 'Четвертьфинал';
+    else {
+      /* size = 0 у нижней сетки: там «1/N финала» ничего не говорит */
+      var inRound = size ? Math.round(size / Math.pow(2, round)) : 0;
+      name = inRound >= 2 ? '1/' + inRound + ' финала' : 'Раунд ' + round;
+    }
+    return part ? name + ' ' + part : name;
   }
 
   /** Сколько раундов в части сетки (по самим матчам) и размер сетки */
@@ -505,12 +545,14 @@
     });
     var size = 1;
     if (firstRound !== null) {
+      /* Размер сетки виден по первому раунду верхней части; нижнюю не считаем */
       var firstRoundMatches = (matches || []).filter(function (m) {
-        return m.round === firstRound && m.bracket !== 'grand' && m.bracket !== 'third';
+        return m.round === firstRound && m.bracket !== 'grand' && m.bracket !== 'third' && m.bracket !== 'lower';
       }).length;
       size = Math.pow(2, Math.round(Math.log(firstRoundMatches * 2) / Math.LN2)) || 2;
     }
-    return { upper: maxUpper, lower: maxLower, size: size };
+    var hasFinal = (matches || []).some(function (m) { return m.bracket === 'grand'; });
+    return { upper: maxUpper, lower: maxLower, size: size, hasFinal: hasFinal };
   }
 
   /**
@@ -526,23 +568,30 @@
     var list = matches || (D && D.matches);
     if (generated && list && list.length) {
       var shape = bracketShape(list);
-      if (m.bracket === 'lower' && shape.lower) return roundLabel('нижней', m.round, shape.lower, shape.size / 2);
-      if (shape.upper) return roundLabel('верхней', m.round, shape.upper, shape.size);
+      if (m.bracket === 'lower' && shape.lower) return roundLabel('нижней', m.round, shape.lower, 0);
+      if (shape.upper) {
+        /* Сетка на выбывание: финал лежит отдельно (bracket 'grand'), но это тоже раунд,
+           иначе четвертьфиналы называются полуфиналами. Деления на верх и низ в ней нет. */
+        var single = !shape.lower;
+        return roundLabel(single ? '' : 'верхней', m.round, shape.upper + (single && shape.hasFinal ? 1 : 0), shape.size);
+      }
     }
     if (m.id === 5 && !m.resetFor) return 'Гранд-финал';
     if (m.bracket === 'lower') return 'Нижняя · раунд ' + m.round;
     if (m.round === 2 || m.id === 4) return 'Полуфинал';
     return 'Раунд ' + m.round;
   }
-  var TBD = { 4: ['Победитель M1', 'Победитель M2'], 5: ['Победитель M4', 'Победитель M3'] };
+  /* Старая сетка на шесть команд не хранит связи: подписи для её M4 и M5 заданы здесь */
+  var LEGACY_HINTS = { 4: ['Победитель M1', 'Победитель M2'], 5: ['Победитель M4', 'Победитель M3'] };
   function slotLabel(D, m, slot) {
     var t = team(D, slot === 1 ? m.team1 : m.team2);
-    var hint = TBD[m.id] ? TBD[m.id][slot - 1] : 'Ожидается';
+    var generated = !!(D.bracket && D.bracket.format);
+    var hint = (!generated && LEGACY_HINTS[m.id]) ? LEGACY_HINTS[m.id][slot - 1] : 'Ожидается';
     /* Универсальная сетка знает источник слота: победитель или проигравший другого матча */
     var src = slot === 1 ? m.from1 : m.from2;
     if (src) hint = (src.as === 'l' ? 'Проигравший M' : 'Победитель M') + src.m;
     else if (m.idle) hint = 'Не играется';
-    else if (!src && m.id > 5) hint = 'Проходит без игры';
+    else if (m.bye) hint = 'Без соперника';
     if (m['dead' + slot]) hint = 'Без соперника';
     /* Заглушка («Слот 3») — это не участник: показываем подсказку, откуда придёт команда */
     if (!isRealTeam(t)) return { text: hint, team: null, known: false };
@@ -588,7 +637,7 @@
       '@type': 'SportsEvent',
       name: D.tournament.name + ' — турнир по ' + D.tournament.game,
       sport: 'Esports',
-      description: 'Турнир по ' + D.tournament.game + ' от организации Compass Arena. Формат ' + D.tournament.matches + '.',
+      description: 'Турнир по ' + D.tournament.game + ' от организации Compass Arena.',
       url: origin + '/',
       eventStatus: D.phase === 'post' ? 'https://schema.org/EventScheduled' : 'https://schema.org/EventScheduled',
       organizer: { '@type': 'Organization', name: 'Compass Arena', url: origin + '/' },
@@ -655,7 +704,9 @@
         return D;
       })
       .catch(function (err) {
-        console.warn('[CA] данные не загрузились, показываем резервные', err);
+        console.warn('[CA] данные не загрузились', err);
+        /* Уже загруженное не трогаем; если не было ничего — страница скажет об ошибке */
+        if (!D.fromServer) D.loadFailed = true;
         return D;
       });
   }
@@ -675,7 +726,7 @@
       /* Архив общий для всех игр — запрашиваем его один раз (у первой), остальным он не нужен */
       return fetchRaw(id, true, !(withHistory && i === 0))
         .then(function (raw) { var d = finalize(normalize(Object.assign({ game: id }, raw))); d.fromServer = true; tagMatches(d); return [id, d, raw]; })
-        .catch(function () { return [id, finalize(normalize({ game: id })), null]; });
+        .catch(function () { var d = finalize(normalize({ game: id })); d.loadFailed = true; return [id, d, null]; });
     })).then(function (list) {
       var games = {};
       var history = [];
@@ -780,6 +831,9 @@
     teamName: function (id) { return teamName(D, id); },
     match: function (id) { return D.byId[id] || null; },
     loserOf: loserOf,
+    loserPlaysOn: loserPlaysOn,
+    matchAfter: matchAfter,
+    bracketFacts: function (ds) { return bracketFacts(ds || D); },
     slotLabel: function (m, slot) { return slotLabel(D, m, slot); },
     stageLabel: stageLabel,
     fmtDateTime: fmtDateTime,

@@ -46,10 +46,34 @@
     });
   }
 
+  /** Подставляет то, что меняется от турнира к турниру: формат серий и размер состава */
+  function fillTournament() {
+    var D = CA.data, G = CA.games;
+    if (!D || !G || !D.loadSettings) return;
+    D.loadSettings().then(function (st) {
+      if (!st || !st.configured) return;
+      var g = G.get(st.current);
+      var n = g.teamSize;
+      if (n > 1) {
+        U.$$('[data-roster]').forEach(function (el) {
+          el.textContent = 'состав из ' + n + ' ' + D.plural(n, 'игрока', 'игроков', 'игроков') + (g.roles ? ' с ролями' : '');
+        });
+      }
+      return D.load(g.id).then(function (d) {
+        var series = d && !d.loadFailed ? D.bracketFacts(d).series : '';
+        U.$$('[data-series]').forEach(function (el) {
+          el.textContent = series ? 'Серии ' + series : '';
+          el.hidden = !series;
+        });
+      });
+    });
+  }
+
   function init() {
     U.injectSprite();
     U.initChrome();
     initToc();
+    fillTournament();
     var year = document.getElementById('year');
     if (year) year.textContent = new Date().getFullYear();
   }

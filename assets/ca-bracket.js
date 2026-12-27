@@ -108,7 +108,9 @@
   function roundTitle(key, i, n, col, ctx) {
     if (ctx.de) {
       if (i === n - 1) return key === 'lower' ? 'Финал нижней сетки' : 'Финал верхней сетки';
-      return 'Раунд ' + (i + 1);
+      /* То же название, что в расписании; «верхней/нижней» уже сказано в заголовке секции */
+      var name = D.stageLabel(col.matches[0], ctx.list);
+      return name.indexOf('·') < 0 ? name.replace(/ (верхней|нижней)$/, '') : 'Раунд ' + (i + 1);
     }
     /* Одиночная сетка: считаем от финала */
     var total = n + (ctx.hasFinal ? 1 : 0);
@@ -136,7 +138,7 @@
     var loCols = sectionColumns(lower);
     var U = upCols.length;
     var L = loCols.length;
-    var ctx = { de: de, hasFinal: grand.length > 0 };
+    var ctx = { de: de, hasFinal: grand.length > 0, list: list };
 
     var upIdx = upCols.map(function (c, i) { return upperColIndex(i, U, L); });
     var mainCols = Math.max(L, U ? Math.max.apply(null, upIdx) + 1 : 0);
@@ -183,7 +185,9 @@
     }
 
     var upperGroup = U ? placeSection('upper', de ? 'Верхняя сетка' : 'Плей-офф', upCols,
-      function (i) { return upIdx[i]; }, 0, upper) : null;
+      function (i) { return upIdx[i]; }, 0,
+      /* на выбывание финал стоит в этой же секции — он входит в счётчик «сыграно» */
+      de ? upper : upper.concat(grand, third)) : null;
     var lowerTop = upperGroup ? upperGroup.bottom + G.SEC_GAP : 0;
     var lowerGroup = L ? placeSection('lower', 'Нижняя сетка', loCols,
       function (i) { return i; }, lowerTop, lower) : null;
@@ -285,13 +289,11 @@
     var teamId = slot === 1 ? m.team1 : m.team2;
 
     if (!info.known) {
-      /* Слот без источника — это BYE: соперника у команды нет, она проходит дальше.
-         Если команды нет вообще (первый раунд ещё не разыгран), показываем, кого ждём. */
+      /* Что написать в пустом месте (кого ждём или «без соперника»), решает ca-data */
       var empty = !(slot === 1 ? m.from1 : m.from2) && !teamId;
-      var text = (empty && !m.idle) ? 'Без соперника' : info.text;
       return '<div class="slot is-tbd" data-slot="' + slot + '">' +
         '<span class="slot-seed">' + (empty ? '' : '·') + '</span>' +
-        '<span class="slot-name">' + esc(text) + '</span>' +
+        '<span class="slot-name">' + esc(info.text) + '</span>' +
         '<span class="slot-side"></span></div>';
     }
 

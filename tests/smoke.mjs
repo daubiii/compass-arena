@@ -55,7 +55,7 @@ console.log('\nindex.html — состояние pre');
   ok(d.querySelector('#next-season').hidden === true, 'следующий сезон скрыт');
   ok(!!d.getElementById('ca-sprite'), 'спрайт иконок вставлен');
   ok(!!d.getElementById('ca-schema'), 'JSON-LD добавлен');
-  ok(d.querySelector('#phaseNote').textContent.includes('МСК'), 'подпись про МСК');
+  ok(d.querySelector('#bLegend').textContent.includes('МСК'), 'подпись про МСК в легенде сетки');
   ok(d.querySelectorAll('img:not([alt])').length === 0, 'у всех img есть alt');
 }
 
@@ -107,7 +107,8 @@ console.log('\nschedule.html — состояние live');
   await sleep(120);
   const d = dom.window.document;
   ok(d.body.dataset.phase === 'live', 'фаза live', d.body.dataset.phase);
-  ok(d.querySelectorAll('#filters .chip-f').length === 5, 'пять фильтров');
+  const keys = Array.from(d.querySelectorAll('#filters .chip-f')).map((b) => b.dataset.filter);
+  ok(keys.join(',') === 'all,upcoming,done', 'фильтры соответствуют сетке (пустых и несуществующих нет)', keys.join(','));
   ok(d.querySelector('#nextCard .nc-teams').textContent.includes('Team Spirit'), 'карточка следующего матча');
   ok(!!d.querySelector('#ncCount b'), 'таймер до матча');
   ok(d.querySelectorAll('#scheduleList .s-row').length >= 3, 'строки расписания');
@@ -201,7 +202,7 @@ console.log('\nindex.html — настроен текущий турнир (CS2)
   ok(d.getElementById('prize').hidden === false, 'банк призовых показан');
   ok(d.getElementById('navPrize').hidden === false, 'пункт «Призовые» в меню');
   ok(d.getElementById('prizeAmount').textContent.replace(/\s/g, '').indexOf('6500') === 0, 'банк = 500 + 6 × 1000', d.getElementById('prizeAmount').textContent);
-  ok(!/1\s?000|1000/.test(d.getElementById('prizeRule').textContent) && /Каждая команда/.test(d.getElementById('prizeRule').textContent), 'зрители не видят формулу, только «каждая команда растит банк»', d.getElementById('prizeRule').textContent);
+  ok(!/1\s?000|1000/.test(d.getElementById('prizeRule').textContent) && /растёт с каждой командой/.test(d.getElementById('prizeRule').textContent), 'зрители не видят формулу, только «фонд растёт с каждой командой»', d.getElementById('prizeRule').textContent);
   ok(!d.getElementById('prizeLadder') && !d.getElementById('prizeBase'), 'ступеней «N команд = N ₽» нет');
   ok(d.getElementById('heroKicker').textContent.indexOf('2 сезон') >= 0, 'сезон в заголовке', d.getElementById('heroKicker').textContent);
   ok(d.getElementById('prizeNote').textContent === 'Пояснение', 'пояснение под банком');

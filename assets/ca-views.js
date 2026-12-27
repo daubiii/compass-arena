@@ -63,12 +63,12 @@
     return opts && opts.stage === false ? '<span class="st">' + esc(D.stageLabel(m)) + '</span>' : '';
   }
 
-  /* Значок игры в строке общего расписания (цвет — акцент дисциплины) */
+  /* Значок игры в строке общего расписания */
   function gameTag(m) {
     var G = CA.games;
     if (!G || !m.__game) return '';
     var g = G.get(m.__game);
-    return '<span class="s-game" style="--gc:' + g.theme.accent + '">' + G.glyph(g.id) + esc(g.short) + '</span>';
+    return '<span class="s-game">' + G.glyph(g.id) + esc(g.short) + '</span>';
   }
 
   function scheduleRow(D0, m, opts) {
@@ -102,7 +102,7 @@
     var seen = {};
     var rows = [];
     D0.matches.forEach(function (m) {
-      if (!m.winner) return;
+      if (!m.winner || D.loserPlaysOn(D0, m)) return;
       var id = D.loserOf(m);
       if (id == null || seen[id]) return;
       /* Заглушка вместо команды («Слот 2») выбывшей не считается */
@@ -116,7 +116,7 @@
       html: rows.map(function (r) {
         return '<div class="out-item" data-team="' + r.id + '" role="button" tabindex="0">' +
           '<span class="name">' + esc(r.name) + '</span>' +
-          '<span class="meta">выбыла в M' + r.matchId + '</span></div>';
+          '<span class="meta">' + (D.isSolo() ? 'выбыл' : 'выбыла') + ' в M' + r.matchId + '</span></div>';
       }).join('')
     };
   }
@@ -146,7 +146,7 @@
         '<div class="cb-sub">' + sub + '</div>' +
       '</div>' +
       '<div class="champ-actions">' +
-        (opts.actions || ('<a class="btn btn-gold" href="#bracket">' + ic('bracket') + 'Сетка</a>' +
+        (opts.actions || ('<a class="btn btn-primary" href="#bracket">' + ic('bracket') + 'Сетка</a>' +
           '<a class="btn btn-ghost" href="/history.html">' + ic('trophy') + 'История</a>')) +
       '</div>' +
       '</div>';
