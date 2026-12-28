@@ -294,9 +294,72 @@
     toggleMenu(false);
 
     observeReveals();
+    applySiteGame();
+    initSpy();
+  }
+
+  /**
+   * Подсветка вкладки на главной: зритель видит, в каком разделе он сейчас.
+   * У отдельных страниц вкладка отмечена прямо в разметке (aria-current).
+   */
+  function initSpy() {
+    var targets = [];
+    var links = $$('.head-nav a, .menu a').filter(function (a) {
+      var href = a.getAttribute('href') || '';
+      var id = a.getAttribute('data-spy') || (href.charAt(0) === '#' ? href.slice(1) : '');
+      if (!id || !doc.getElementById(id)) return false;
+      a.__spy = id;
+      if (targets.indexOf(id) < 0) targets.push(id);
+      return true;
+    });
+    if (!targets.length) return;
+
+    var queued = false;
+    function update() {
+      queued = false;
+      var line = Math.min(260, (global.innerHeight || 800) * 0.35);
+      var current = targets[0];
+      var best = -Infinity;
+      targets.forEach(function (id) {
+        var el = doc.getElementById(id);
+        if (!el || el.hidden) return;
+        var top = el.getBoundingClientRect().top;
+        if (top <= line && top > best) { best = top; current = id; }
+      });
+      links.forEach(function (a) {
+        if (a.__spy === current) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    function schedule() {
+      if (queued) return;
+      queued = true;
+      if (global.requestAnimationFrame) global.requestAnimationFrame(update);
+      else global.setTimeout(update, 60);
+    }
+    on(global, 'scroll', schedule, { passive: true });
+    on(global, 'resize', schedule);
+    on(global, 'load', schedule);
+    update();
   }
 
   function contentReady(fn) { ready(fn); }
+
+  /** Название текущего турнира в шапке и подвале (берётся из настроек админки) */
+  function applySiteGame() {
+    var G = CA.games, Dt = CA.data;
+    if (!G || !Dt || !Dt.loadSettings) return;
+    Dt.loadSettings().then(function (st) {
+      if (!st || !st.configured) return;
+      var g = G.get(st.current);
+      G.applyTheme(g.id);
+      $$('[data-tournament]').forEach(function (el) { el.textContent = g.name + (st.season ? ' · ' + st.season : ''); });
+      $$('[data-site-game="name"]').forEach(function (el) { el.textContent = g.name; });
+      $$('[data-site-game="legal"]').forEach(function (el) {
+        el.textContent = '© ' + new Date().getFullYear() + ' Compass Arena · ' + g.name + ' — товарные знаки принадлежат ' + g.owner;
+      });
+    });
+  }
 
   CA.ui = {
     icon: icon,

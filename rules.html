@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Правила турнира — Compass Arena</title>
 <meta name="description" content="Регламент Compass Arena: регистрация команд через Telegram-бота, чек-ин, неявка, формат матчей, спорные ситуации.">
-<meta name="theme-color" content="#08090c">
+<meta name="theme-color" content="#070707">
 <link rel="canonical" href="https://compassarena.ru/rules.html">
 
 <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
@@ -17,88 +17,62 @@
 <meta property="og:site_name" content="Compass Arena">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="Правила турнира — Compass Arena">
-<meta property="og:description" content="Регистрация команд через Telegram-бота, чек-ин, неявка, формат матчей и спорные ситуации.">
+<meta property="og:description" content="Регистрация через Telegram-бота, чек-ин, неявка, формат матчей и спорные ситуации.">
 <meta property="og:image" content="https://compassarena.ru/img/og-image.jpg">
 <meta property="og:url" content="https://compassarena.ru/rules.html">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="preload" href="/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=a5394af">
+<link rel="preload" href="/fonts/geist-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=20261227-2">
 
 <style>
 /* ==========================================================
    РЕГЛАМЕНТ
    ========================================================== */
-.page-hero { position: relative; padding: calc(var(--head-h) + 84px) 0 48px; overflow: hidden; }
-.page-hero::before {
-  content: ''; position: absolute; inset: 0;
-  background: url('/img/hero.webp') 78% 26% / cover no-repeat; opacity: .38;
-}
-.page-hero::after {
-  content: ''; position: absolute; inset: 0;
-  background:
-    linear-gradient(90deg, var(--bg) 6%, rgba(8,9,12,.6) 60%, rgba(8,9,12,.88) 100%),
-    linear-gradient(0deg, var(--bg) 0%, rgba(8,9,12,0) 64%);
-}
-.page-hero .wrap { position: relative; z-index: 1; }
-.page-hero h1 {
-  font-family: var(--display); font-weight: 300;
-  font-size: clamp(32px, 4.8vw, 60px); line-height: 1.06; letter-spacing: -.025em; margin-bottom: 18px;
-}
-.page-hero .lead { max-width: 56ch; }
-.page-hero .facts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
-
-.toc { position: sticky; top: var(--head-h); z-index: 40; padding: 12px 0; background: linear-gradient(180deg, var(--bg) 62%, rgba(8,9,12,0)); }
-.toc-in { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.toc { position: sticky; top: var(--head-h); z-index: 40; margin-top: 20px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.toc-in { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-top: 2px; padding-bottom: 2px; }
 .toc-in::-webkit-scrollbar { display: none; }
 .toc a {
-  flex: none; height: 36px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid var(--line-2); background: rgba(8,9,12,.72);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  flex: none; height: 34px; padding: 0 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-2); background: var(--card);
   color: var(--text-2); font-size: 13.5px; text-decoration: none;
-  display: inline-flex; align-items: center; gap: 9px;
-  transition: color .2s, background .2s, border-color .2s;
+  display: inline-flex; align-items: center;
+  transition: color .15s, background .15s, border-color .15s;
 }
-.toc a i { font-style: normal; font-family: var(--display); font-weight: 300; font-size: 11px; color: var(--text-3); }
 .toc a:hover { color: var(--text); border-color: var(--line-3); }
-.toc a.active, .toc a[aria-current="true"] { background: var(--text); color: #0b0c0e; border-color: var(--text); }
-.toc a.active i { color: #55575c; }
+.toc a.active, .toc a[aria-current="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 500; }
 
-.rules { padding: 20px 0 96px; }
+.rules { padding: 20px 0 12px; }
+.rules .wrap { display: grid; gap: 12px; }
 .rule {
-  display: grid; grid-template-columns: 84px minmax(0, 300px) 1fr; gap: 12px 40px;
-  padding: 44px 0; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: 28px minmax(0, 220px) 1fr; gap: 8px 24px;
+  padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
 }
-.rule:last-of-type { border-bottom: 1px solid var(--line); }
-.rule .n {
-  font-family: var(--display); font-weight: 200; font-size: 34px; line-height: 1;
-  color: var(--text-3); font-variant-numeric: tabular-nums;
-}
-.rule h2 { font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.25; }
-.rule .body p { color: var(--text); margin-bottom: 14px; max-width: 62ch; }
-.rule .body ul { list-style: none; max-width: 62ch; }
-.rule .body li { position: relative; padding: 0 0 10px 24px; color: var(--text-2); }
-.rule .body li::before { content: ''; position: absolute; left: 0; top: .75em; width: 10px; height: 1px; background: var(--gold); }
-.rule.warn .body li::before { background: var(--blood); }
-.rule a { color: var(--gold-hi); text-underline-offset: 4px; text-decoration-color: rgba(var(--gold-rgb),.4); transition: text-decoration-color .2s; }
-.rule a:hover { text-decoration-color: var(--gold-hi); }
+.rule .n { font-family: var(--mono); font-size: 14px; line-height: 1.7; color: var(--text-3); }
+.rule h2 { font-weight: 600; font-size: 17px; line-height: 1.4; }
+.rule .body p { color: var(--text); margin-bottom: 12px; max-width: 68ch; }
+.rule .body p:last-child { margin-bottom: 0; }
+.rule .body ul { list-style: none; max-width: 68ch; }
+.rule .body li { position: relative; padding: 0 0 8px 18px; color: var(--text-2); }
+.rule .body li:last-child { padding-bottom: 0; }
+.rule .body li::before { content: ''; position: absolute; left: 0; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--line-3); }
+.rule a { color: var(--accent); text-underline-offset: 4px; text-decoration-color: rgba(var(--accent-rgb), .4); }
+.rule a:hover { text-decoration-color: currentColor; }
 
-.contacts { padding: 0 0 100px; }
+.contacts { padding: 0 0 8px; }
 .contacts-card {
-  border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: linear-gradient(180deg, var(--card), var(--raise));
-  padding: 34px 36px; display: grid; grid-template-columns: 1fr auto; gap: 24px 48px; align-items: center;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
+  padding: 20px; display: grid; grid-template-columns: 1fr auto; gap: 16px 32px; align-items: center;
 }
-.contacts-card h2 { font-family: var(--display); font-weight: 300; font-size: 26px; margin-bottom: 8px; }
-.contacts-card p { color: var(--text-2); max-width: 46ch; }
-.contact-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.contacts-card h2 { font-weight: 600; font-size: 17px; margin-bottom: 4px; }
+.contacts-card p { color: var(--text-2); max-width: 52ch; }
+.contact-list { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 820px) {
-  .page-hero { padding-top: calc(var(--head-h) + 52px); }
-  .rule { grid-template-columns: 1fr; gap: 10px; padding: 32px 0; }
-  .rule .n { font-size: 26px; }
-  .contacts-card { grid-template-columns: 1fr; padding: 26px 22px; }
+  .rule { grid-template-columns: 24px 1fr; gap: 8px 10px; padding: 16px; }
+  .rule .body { grid-column: 1 / -1; }
+  .contacts-card { grid-template-columns: 1fr; padding: 16px; }
 }
 </style>
 </head>
@@ -110,57 +84,59 @@
   <div class="wrap head-row">
     <a class="brand" href="/" aria-label="Compass Arena — на главную">
       <img src="/img/mark.webp" width="30" height="30" alt="">
-      <span>Compass <i>Arena</i></span>
+      <span class="brand-text"><b>Compass Arena</b><small data-tournament></small></span>
     </a>
     <nav class="head-nav" aria-label="Основная навигация">
+      <a href="/">Главная</a>
       <a href="/#bracket">Сетка</a>
       <a href="/#teams">Участники</a>
       <a href="/schedule.html">Расписание</a>
       <a href="/history.html">История</a>
       <a href="/rules.html" aria-current="page">Правила</a>
-      <a class="btn btn-gold" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Смотреть</a>
     </nav>
-    <button class="burger" id="burgerBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button>
+    <div class="head-actions">
+      <a class="head-live" href="/#streamSection"><span class="dot-live"></span>Идёт эфир</a>
+      <a class="btn btn-ghost head-twitch" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
+      <a class="btn btn-primary head-apply" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">Подать заявку</a>
+      <button class="burger" id="burgerBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button>
+    </div>
   </div>
 </header>
 
 <nav class="menu" id="menuPanel" aria-label="Меню" aria-hidden="true">
-  <a href="/"><i>01</i>Главная</a>
-  <a href="/#bracket"><i>02</i>Сетка</a>
-  <a href="/#teams"><i>03</i>Участники</a>
-  <a href="/schedule.html"><i>04</i>Расписание</a>
-  <a href="/history.html"><i>05</i>История</a>
-  <a href="/rules.html"><i>06</i>Правила</a>
+  <a href="/">Главная</a>
+  <a href="/#bracket">Сетка</a>
+  <a href="/#teams">Участники</a>
+  <a href="/schedule.html">Расписание</a>
+  <a href="/history.html">История</a>
+  <a href="/rules.html" aria-current="page">Правила</a>
   <div class="menu-foot">
+    <a class="btn btn-primary" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">Подать заявку</a>
     <a class="btn btn-ghost" href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>
     <a class="btn btn-ghost" href="https://t.me/compassarenaa" target="_blank" rel="noopener">Telegram</a>
   </div>
 </nav>
 
 <main id="main">
-  <section class="page-hero arena">
+  <section class="page-head">
     <div class="wrap">
-      <p class="kicker">Регламент · Dota 2 и CS2 · Bo3</p>
-      <h1>Правила турнира</h1>
-      <p class="lead">Регистрация команд и игроков идёт через Telegram-бота. Compass Arena — серии до двух побед, все матчи в прямом эфире. Регламент дополняется: если вопроса нет ниже — напишите организаторам, ответ попадёт и в этот документ.</p>
-      <div class="facts">
-        <span class="st st-gold"><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg>6 команд</span>
-        <span class="st st-done"><svg class="ic" aria-hidden="true"><use href="#i-swords"></use></svg>Bo3, до двух побед</span>
-        <span class="st"><svg class="ic" aria-hidden="true"><use href="#i-telegram"></use></svg>Регистрация в боте</span>
-        <span class="st"><svg class="ic" aria-hidden="true"><use href="#i-tv"></use></svg>Все матчи в эфире</span>
+      <div class="title-row">
+        <h1>Правила турнира</h1>
+        <div class="title-chips"><span class="chip" data-tournament></span><span class="chip" data-series hidden></span></div>
       </div>
-      <p class="mt-18"><a class="btn btn-gold" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-telegram"></use></svg>Регистрация в боте</a></p>
+      <p class="lead">Регистрация команд и игроков идёт через Telegram-бота. Регламент дополняется: если вопроса нет ниже, напишите организаторам, и ответ добавят в этот документ.</p>
+      <div class="page-actions"><a class="btn btn-primary btn-lg" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-telegram"></use></svg>Регистрация в боте</a></div>
     </div>
   </section>
 
   <nav class="toc" aria-label="Оглавление регламента">
     <div class="wrap toc-in" id="toc">
-      <a href="#r1"><i>01</i>Регистрация и чек-ин</a>
-      <a href="#r2"><i>02</i>Неявка</a>
-      <a href="#r3"><i>03</i>Формат матчей</a>
-      <a href="#r4"><i>04</i>Спорные ситуации</a>
-      <a href="#r5"><i>05</i>Трансляция</a>
-      <a href="#contacts"><i>@</i>Контакты</a>
+      <a href="#r1">Регистрация и чек-ин</a>
+      <a href="#r2">Неявка</a>
+      <a href="#r3">Формат матчей</a>
+      <a href="#r4">Спорные ситуации</a>
+      <a href="#r5">Трансляция</a>
+      <a href="#contacts">Контакты</a>
     </div>
   </nav>
 
@@ -168,17 +144,17 @@
     <div class="wrap">
 
       <article class="rule reveal" id="r1">
-        <div class="n">01</div>
+        <div class="n">1</div>
         <h2>Регистрация и чек-ин</h2>
         <div class="body">
           <p>Регистрация проходит в Telegram-боте <a href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">@CompassArenaReg_bot</a>. Открой бота, нажми <b>/start</b>, выбери дисциплину и подходящий тип заявки — дальше бот сам поведёт по шагам. Отправлять форму организатору вручную не нужно.</p>
           <ul>
-            <li><b>Команда</b> — название, логотип и состав из 5 игроков с ролями. На каждом шаге бот показывает, что вводить, а перед отправкой даёт карточку проверки с меню правок.</li>
-            <li><b>Ищет команду</b> — свободный агент: ник, позиция, ранг и короткое описание. Капитаны увидят заявку после модерации.</li>
-            <li><b>Заявка игрока</b> — ник, текущая команда и позиция. Так заявляются игроки, которые уже в составе.</li>
-            <li>Пошаговая справка по боту — команда <b>/help</b>. Шаг можно пройти заново: <b>/cancel</b> сбрасывает текущую регистрацию, <b>/skip</b> пропускает необязательные поля.</li>
-            <li>Заявки принимаются до объявленной даты закрытия регистрации, каждая проходит ручную модерацию организаторов. Решение приходит сообщением в тот же чат с ботом.</li>
-            <li>Полный состав команды (5 игроков) нужно подтвердить организатору не позднее чем за 24 часа до первого матча.</li>
+            <li><b>Команда</b>: название, логотип (без него заявку не отправить) и <span data-roster>полный состав</span>. Перед отправкой бот показывает карточку проверки, в ней всё можно поправить.</li>
+            <li><b>Найти команду</b>: ник, ранг или Faceit Elo и пара слов о себе. Команды из свободных игроков собирают организаторы, состав приходит в бот.</li>
+            <li><b>Заявка игрока</b>: ник и команда. Для тех, кто уже в составе.</li>
+            <li>Справка по боту: <b>/help</b>. <b>/cancel</b> сбрасывает текущий шаг, <b>/skip</b> пропускает необязательные поля.</li>
+            <li>Каждую заявку проверяют организаторы. Решение приходит сообщением в бот, статус виден по команде <b>/my</b>.</li>
+            <li>Полный состав команды нужно подтвердить организатору не позднее чем за 24 часа до первого матча.</li>
             <li>Каждая команда обязана пройти чек-ин за 15 минут до назначенного времени своего матча — любым удобным способом связи с организатором.</li>
             <li>Замена игрока в составе после начала турнира согласовывается с организатором отдельно.</li>
             <li>Если бот не отвечает или заявка не проходит — напишите организаторам: <a href="https://t.me/G0gg1a" target="_blank" rel="noopener">@G0gg1a</a>, <a href="https://t.me/uuutt7" target="_blank" rel="noopener">@uuutt7</a>.</li>
@@ -187,10 +163,10 @@
       </article>
 
       <article class="rule warn reveal" id="r2">
-        <div class="n">02</div>
+        <div class="n">2</div>
         <h2>Неявка</h2>
         <div class="body">
-          <p>Если команда не выходит на связь и не готова начать матч в течение 15 минут после назначенного времени — засчитывается техническое поражение (0:2).</p>
+          <p>Если команда не выходит на связь и не готова начать матч в течение 15 минут после назначенного времени — команде засчитывается техническое поражение в серии.</p>
           <ul>
             <li>При неявке на 2 матча подряд команда снимается с турнира.</li>
             <li>Форс-мажор (обрыв связи, технические проблемы) рассматривается индивидуально при своевременном обращении к организатору.</li>
@@ -199,12 +175,12 @@
       </article>
 
       <article class="rule reveal" id="r3">
-        <div class="n">03</div>
+        <div class="n">3</div>
         <h2>Формат матчей</h2>
         <div class="body">
-          <p>Все матчи, включая гранд-финал, проходят по формату Bo3 (до двух побед).</p>
+          <p>Формат серий зависит от турнира. Когда участники расставлены по сетке, он указан над ней на главной странице.</p>
           <ul>
-            <li>Пик/бан карт — стандартный для турнирного режима Dota 2.</li>
+            <li>Пик и бан идут по стандартным правилам турнирного режима игры.</li>
             <li>Настройки лобби (регион сервера, режим) сообщаются организатором перед матчем.</li>
             <li>Расписание матчей и счёт серий публикуются на странице <a href="/schedule.html">расписания</a>.</li>
           </ul>
@@ -212,7 +188,7 @@
       </article>
 
       <article class="rule warn reveal" id="r4">
-        <div class="n">04</div>
+        <div class="n">4</div>
         <h2>Спорные ситуации</h2>
         <div class="body">
           <p>Любой спор фиксируется скриншотом или записью и направляется организатору сразу после матча — рассмотрение споров постфактум без доказательств не проводится.</p>
@@ -224,10 +200,10 @@
       </article>
 
       <article class="rule reveal" id="r5">
-        <div class="n">05</div>
+        <div class="n">5</div>
         <h2>Трансляция</h2>
         <div class="body">
-          <p>Матчи транслируются на <a href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a> и ВКонтакте. Команды соглашаются на использование записей матчей в трансляции и последующих материалах турнира.</p>
+          <p>Матчи транслируются на <a href="https://www.twitch.tv/compassarena" target="_blank" rel="noopener">Twitch</a>. Команды соглашаются на использование записей матчей в трансляции и последующих материалах турнира.</p>
           <ul>
             <li>Задержка трансляции и порядок выхода в лобби объявляются перед матчем.</li>
           </ul>
@@ -245,7 +221,7 @@
           <p>Регистрация — в <a href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener">боте @CompassArenaReg_bot</a>. По остальным вопросам турнира пишите в Telegram — отвечаем в течение дня.</p>
         </div>
         <div class="contact-list">
-          <a class="btn btn-gold" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-telegram"></use></svg>Бот регистрации</a>
+          <a class="btn btn-primary" href="https://t.me/CompassArenaReg_bot" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-telegram"></use></svg>Бот регистрации</a>
           <a class="btn btn-ghost" href="https://t.me/G0gg1a" target="_blank" rel="noopener">@G0gg1a</a>
           <a class="btn btn-ghost" href="https://t.me/uuutt7" target="_blank" rel="noopener">@uuutt7</a>
           <a class="btn btn-ghost" href="https://t.me/maushury" target="_blank" rel="noopener">@maushury</a>
@@ -260,10 +236,10 @@
     <div class="foot-grid">
       <div>
         <div class="foot-brand">
-          <img src="/img/mark.webp" width="34" height="34" alt="" loading="lazy">
-          <b>Compass <i>Arena</i></b>
+          <img src="/img/mark.webp" width="28" height="28" alt="" loading="lazy">
+          <b>Compass Arena</b>
         </div>
-        <p class="foot-about">Организация турниров по Dota 2. Первый сезон — шесть команд и один трофей.</p>
+        <p class="foot-about">Киберспортивные турниры Compass Arena.</p>
       </div>
       <div class="foot-col">
         <h4>Турнир</h4>
@@ -286,7 +262,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© <span id="year">2026</span> Compass Arena · Dota 2 — товарные знаки принадлежат Valve Corporation</span>
+      <span data-site-game="legal">© <span id="year">2026</span> Compass Arena</span>
       <span><a href="/schedule.html">Расписание</a> · <a href="/history.html">История</a></span>
     </div>
   </div>
@@ -296,7 +272,9 @@
   <svg class="ic" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
 </button>
 
-<script src="/assets/ca-ui.js?v=a5394af" defer></script>
-<script src="/assets/ca-rules.js?v=a5394af" defer></script>
+<script src="/assets/ca-games.js?v=20261227-2" defer></script>
+<script src="/assets/ca-data.js?v=20261227-2" defer></script>
+<script src="/assets/ca-ui.js?v=20261227-2" defer></script>
+<script src="/assets/ca-rules.js?v=20261227-2" defer></script>
 </body>
 </html>

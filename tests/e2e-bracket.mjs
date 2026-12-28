@@ -103,15 +103,16 @@ ok(heads.some((h) => /нижней/.test(h)), 'на главной есть ко
 ok(!!hw.document.querySelector('#bracketWrap .bracket'), 'контейнер сетки на месте');
 ok(!!hw.document.querySelector('#bracketWrap .b-lines'), 'слой линий связей вставлен');
 const kicker = (hw.document.getElementById('bracketKicker') || {}).textContent || '';
-ok(/Bo3 · \d+ команд/.test(kicker), 'подпись над сеткой считается по данным', kicker);
+ok(kicker.includes(data.tournament.game), 'над сеткой подписано, чей это турнир', kicker);
+const facts = Array.from(hw.document.querySelectorAll('#bracketFacts .chip')).map((c) => c.textContent).join(' | ');
 /* В подписи должно быть ровно то, что нарисовано: если команд в заявках больше,
-   чем в сетке, показываем размер сетки, а не число заявок. */
+   чем в сетке, показываем число команд в сетке, а не число заявок. */
 const expectedTeams = Math.min(data.teams.length, data.bracket.teamCount);
-ok(new RegExp('Bo3 · ' + expectedTeams + ' ').test(kicker),
-  'в подписи столько команд, сколько реально в сетке', kicker + ' (ожидали ' + expectedTeams + ')');
-const copyText = (hw.document.getElementById('bracketCopy') || {}).textContent || '';
-ok(new RegExp('Матчей: ' + (data.matches || []).length).test(copyText),
-  'в описании столько матчей, сколько нарисовано', copyText.slice(0, 60));
+ok(new RegExp('^' + expectedTeams + ' команд\\S* в сетке').test(facts),
+  'в подписи столько команд, сколько реально в сетке', facts + ' (ожидали ' + expectedTeams + ')');
+const playable = (data.matches || []).filter((m) => !m.bye && !m.idle).length;
+ok(new RegExp('Сыграно \\d+ из ' + playable).test(facts),
+  'в подписи столько матчей, сколько реально играется', facts + ' (ожидали ' + playable + ')');
 
 /* Подписи колонок должны соответствовать матчам, а не настройкам сетки:
    сверяем, что подпись первой колонки совпадает со стадией её первого матча. */

@@ -18,7 +18,7 @@ const DEFAULT_DATA = {
     game: "Dota 2",
     format: "Custom Bracket",
     matches: "Bo3",
-    dates: "26 сентября 2026"
+    dates: ""
   },
   teams: [
     { id: 1, name: "Слот 1", players: [], logo: "" },

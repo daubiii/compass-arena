@@ -233,7 +233,7 @@
     .admin-games button.active { color:var(--gc); border-color:var(--gc); background:rgba(255,255,255,.04); box-shadow:0 0 0 1px var(--gc) inset; }
     .admin-games .ag-note { flex-basis:100%; font-size:12px; color:#5f6773; }
 </style>
-<script src="/assets/ca-bracket-engine.js?v=a5394af"></script>
+<script src="/assets/ca-bracket-engine.js?v=20261227-2"></script>
 </head>
 <body>
 
@@ -410,7 +410,7 @@
                 <div class="form-group"><label>Игра</label><input type="text" id="settingsGame" value="Dota 2"></div>
                 <div class="form-group"><label>Формат</label><input type="text" id="settingsFormat" value="Bo3"></div>
             </div>
-            <div class="form-group" style="margin-bottom:10px;"><label>Даты (текстом)</label><input type="text" id="settingsDates" placeholder="26 сентября 2026"></div>
+            <div class="form-group" style="margin-bottom:10px;"><label>Даты (текстом)</label><input type="text" id="settingsDates" placeholder="например: 18–25 января"></div>
             <div class="form-row">
                 <div class="form-group">
                     <label>Старт проекта</label>
@@ -657,7 +657,7 @@ var EDITING_HISTORY_PHOTOS = [];
 
 function getDefaultData() {
     return {
-        tournament: { name: "Compass Arena", game: ADMIN_GAMES[GAME].name, format: "Custom Bracket", matches: "Bo3", dates: "26 сентября 2026" },
+        tournament: { name: "Compass Arena", game: ADMIN_GAMES[GAME].name, format: "Custom Bracket", matches: "Bo3", dates: "" },
         teams: [],
         matches: [],
         schedule: {},
@@ -2839,7 +2839,7 @@ function saveSettings() {
     DATA.tournament.name = name || 'Compass Arena';
     DATA.tournament.game = game || ADMIN_GAMES[GAME].name;
     DATA.tournament.matches = format || 'Bo3';
-    DATA.tournament.dates = dates || '26 сентября 2026';
+    DATA.tournament.dates = dates || '';
     DATA.tournamentStart = startVal ? new Date(startVal).toISOString() : null;
     DATA.projectStart = projVal ? new Date(projVal).toISOString() : null;
     DATA.alwaysShowBracketBanner = banner;

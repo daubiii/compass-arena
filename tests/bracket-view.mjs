@@ -154,7 +154,8 @@ console.log('\nB. Double elimination, 6 команд (два BYE)');
 
   const heads = Array.from(wrap.querySelectorAll('.b-col-head b')).map((b) => b.textContent);
   ok(heads.some((h) => /нижней/.test(h)), 'есть колонки нижней сетки', JSON.stringify(heads));
-  ok(heads[0] === 'Раунд 1', 'первая колонка — раунд 1 верхней сетки', heads[0]);
+  /* колонка называется так же, как стадия матча в расписании */
+  ok(heads[0] === 'Четвертьфинал', 'первая колонка — первый раунд верхней сетки', heads[0]);
   ok(heads.indexOf('Финал верхней сетки') >= 0 && heads.indexOf('Финал нижней сетки') >= 0, 'есть финалы верхней и нижней сетки', heads.join(' | '));
   const secs = Array.from(wrap.querySelectorAll('.b-sec-title')).map((h) => h.textContent);
   ok(secs.join('|') === 'Верхняя сетка|Нижняя сетка', 'названия секций', secs.join('|'));

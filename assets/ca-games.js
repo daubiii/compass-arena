@@ -15,27 +15,22 @@
   var CA = global.CA = global.CA || {};
   var DEFAULT = 'dota2';
 
-  /* theme: --gold* — акцент (в Dota это фирменное золото), rgb — для полупрозрачных заливок */
   var LIST = [
     {
       id: 'dota2', name: 'Dota 2', short: 'Dota 2', teamSize: 5, unit: 'team', roles: true, matchFormat: 'Bo3',
-      tagline: 'Основная дисциплина', owner: 'Valve Corporation',
-      theme: { accent: '#c9a35a', hi: '#ecd6a3', lo: '#8c6f39', rgb: '201, 163, 90', tint: '#0b0d12' }
+      tagline: 'Пять на пять', owner: 'Valve Corporation'
     },
     {
       id: 'csgo', name: 'CS2', short: 'CS2', teamSize: 5, unit: 'team', matchFormat: 'Bo3',
-      tagline: 'Пять на пять', owner: 'Valve Corporation',
-      theme: { accent: '#e07a3a', hi: '#f7c49b', lo: '#9a4f1f', rgb: '224, 122, 58', tint: '#0e0d0c' }
+      tagline: 'Пять на пять', owner: 'Valve Corporation'
     },
     {
       id: 'clash', name: 'Clash Royale', short: 'Clash Royale', teamSize: 1, unit: 'player', solo: true, matchFormat: 'Bo3',
-      tagline: 'Дуэли 1 на 1', owner: 'Supercell',
-      theme: { accent: '#4d8dff', hi: '#b9d0ff', lo: '#2c57b3', rgb: '77, 141, 255', tint: '#090c14' }
+      tagline: 'Дуэли 1 на 1', owner: 'Supercell'
     },
     {
       id: 'brawl', name: 'Brawl Stars', short: 'Brawl Stars', teamSize: 3, unit: 'team', matchFormat: 'Bo3',
-      tagline: 'Три на три', owner: 'Supercell',
-      theme: { accent: '#c15cff', hi: '#e6c4ff', lo: '#7d3bb8', rgb: '193, 92, 255', tint: '#0d0a14' }
+      tagline: 'Три на три', owner: 'Supercell'
     }
   ];
 
@@ -62,19 +57,11 @@
       : { one: 'команда', many: 'команд', participants: 'Участники', participant: 'команда' };
   }
 
-  /** Включает тему игры: data-game на <html> + переменные цвета */
+  /** Отмечает выбранную игру на <html>. Цвета у всех дисциплин общие (site.css). */
   function applyTheme(id) {
     var doc = global.document;
     if (!doc || !doc.documentElement) return;
-    var g = get(id);
-    var root = doc.documentElement;
-    root.setAttribute('data-game', g.id);
-    var s = root.style;
-    s.setProperty('--gold', g.theme.accent);
-    s.setProperty('--gold-hi', g.theme.hi);
-    s.setProperty('--gold-lo', g.theme.lo);
-    s.setProperty('--gold-rgb', g.theme.rgb);
-    s.setProperty('--game-tint', g.theme.tint);
+    doc.documentElement.setAttribute('data-game', get(id).id);
   }
 
   /* Значки дисциплин — свои простые силуэты (предмет игры), не логотипы.
